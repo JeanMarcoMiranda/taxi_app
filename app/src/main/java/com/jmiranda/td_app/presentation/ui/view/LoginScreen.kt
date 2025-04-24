@@ -1,4 +1,4 @@
-package com.jmiranda.td_app.presentation.ui.feature.auth
+package com.jmiranda.td_app.presentation.ui.view
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
