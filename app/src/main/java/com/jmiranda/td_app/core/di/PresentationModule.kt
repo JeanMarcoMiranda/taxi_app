@@ -10,7 +10,8 @@ val presentationModule = module {
             connectUseCase = get(),
             sendMessageUseCase = get(),
             observeMessagesUseCase = get(),
-            observeStatusUseCase = get()
+            observeStatusUseCase = get(),
+            signInUseCase = get()
             // disconnectUseCase = get() // Si lo inyectas
         )
     }

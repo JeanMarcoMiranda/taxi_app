@@ -2,6 +2,8 @@ package com.jmiranda.td_app.data.repository
 
 import android.util.Log
 import com.jmiranda.td_app.domain.model.ConnectionStatus
+import com.jmiranda.td_app.domain.model.LoginRequestPayload
+import com.jmiranda.td_app.domain.model.LoginRequestWrapper
 import com.jmiranda.td_app.domain.model.Message
 import com.jmiranda.td_app.domain.repository.WebSocketRepository
 import io.ktor.client.*
@@ -11,6 +13,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.serialization.json.Json
 
 // Implementación concreta del repositorio de Dominio
 class WebSocketRepositoryImpl(
@@ -28,6 +31,10 @@ class WebSocketRepositoryImpl(
 
     private var session: DefaultWebSocketSession? = null
     private var connectionJob: Job? = null // Job para gestionar la coroutine de conexión
+
+    // Configura el serializador JSON
+    private val json = Json { ignoreUnknownKeys = true } // Ignorar campos JSON desconocidos para evitar crashes
+
 
     override fun connect(url: String) {
         if (connectionJob?.isActive == true) {
@@ -148,6 +155,36 @@ class WebSocketRepositoryImpl(
         }.join() // Esperar a que el envío termine si es crítico (opcional)
     }
 
+    override suspend fun sendLoginMessage(loginPayload: LoginRequestPayload) {
+        applicationScope.launch {
+            if (session?.isActive == true) {
+                try {
+                    val loginRequest = LoginRequestWrapper("signin", loginPayload)
+
+                    val requestJson = json.encodeToString(LoginRequestWrapper.serializer(), loginRequest)
+
+                    // Construir el objeto JSON de solicitud según el formato esperado
+//                    val requestJson = json.encodeToString(mapOf(
+//                        "action" to "signin",
+//                        "payload" to loginPayload
+//                    ))
+
+                    session?.send(requestJson)
+                    Log.d("KtorWebSocketRepo", "Mensaje de login enviado")
+                    // Opcional: Emitir un mensaje indicando que la solicitud de login fue enviada
+                    _messages.emit(Message(text = "Enviando solicitud de login...", timestamp = System.currentTimeMillis(), isSentByMe = true))
+
+                } catch (e: Exception) {
+                    Log.e("KtorWebSocketRepo", "Error enviando mensaje de login", e)
+                    // Considerar actualizar el estado de conexión o emitir un error específico de login
+                }
+            } else {
+                Log.w("KtorWebSocketRepo", "Intentando enviar mensaje de login pero la sesión no está activa")
+                // Considerar notificar que la conexión no está lista para login
+            }
+        }.join()
+    }
+
     override fun isConnected(): Boolean {
         return session?.isActive == true && _connectionStatus.value == ConnectionStatus.Connected
     }
@@ -161,5 +198,3 @@ class WebSocketRepositoryImpl(
         }
     }
 }
-
-
