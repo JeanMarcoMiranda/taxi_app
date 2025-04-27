@@ -20,7 +20,8 @@ val presentationModule = module {
     viewModel {
         LoginViewModel(
             signInUseCase = get(),
-            observeWebSocketStatusUseCase = get(),
+            observeStatusUseCase = get(),
+            observeMessagesUseCase = get(),
             connectToWebSocketUseCase = get()
         )
     }

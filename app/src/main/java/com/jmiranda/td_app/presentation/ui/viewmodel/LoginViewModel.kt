@@ -1,15 +1,20 @@
 package com.jmiranda.td_app.presentation.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.ConnectionStatus
 import com.jmiranda.td_app.domain.model.LoginRequestPayload
+import com.jmiranda.td_app.domain.model.WebSocketLoginResponseWrapper
 import com.jmiranda.td_app.domain.usecase.auth.SignInUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectToWebSocketUseCase
+import com.jmiranda.td_app.domain.usecase.websocket.ObserveWebSocketMessagesUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveWebSocketStatusUseCase
 import com.jmiranda.td_app.presentation.ui.intent.LoginEffect
 import com.jmiranda.td_app.presentation.ui.intent.LoginIntent
+import com.jmiranda.td_app.presentation.ui.intent.LoginStatus
 import com.jmiranda.td_app.presentation.ui.intent.LoginViewState
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,37 +24,39 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 
 // Definición del ViewModel
 class LoginViewModel(
     private val signInUseCase: SignInUseCase,
-    observeWebSocketStatusUseCase: ObserveWebSocketStatusUseCase,
+    private val observeMessagesUseCase: ObserveWebSocketMessagesUseCase,
+    private val observeStatusUseCase: ObserveWebSocketStatusUseCase,
     private val connectToWebSocketUseCase: ConnectToWebSocketUseCase
 ) : ViewModel() {
 
-    // --- Estado de la UI de Login ---
+    // Estado unificado de la UI de Login
     private val _state = MutableStateFlow(LoginViewState())
     val state: StateFlow<LoginViewState> = _state.asStateFlow()
 
-    // --- Login Effects
+    // Canal para efectos secundarios (navegación, toasts)
     private val _effect = Channel<LoginEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    // Opcional: Estado de la conexión si la UI de Login necesita mostrarlo
-    private val connectionStatus: StateFlow<ConnectionStatus> = observeWebSocketStatusUseCase()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            ConnectionStatus.Disconnected(null, "Initial")
-        )
+    // JSON para parseo de mensajes
+    private val json = Json { ignoreUnknownKeys = true }
 
+    // Canal de intents del usuario
     private val _intentChannel = Channel<LoginIntent>(Channel.UNLIMITED)
 
-    private var pendingLogin = false
+    // Constantes para la URL de conexión y timeouts
+    private val WS_URL = "ws://192.168.1.33:3000"
+    private val LOGIN_TIMEOUT_MS = 10_000L
 
     init {
         handleIntents()
         observeConnectionStatus()
+        observeWebSocketMessages()
     }
 
     fun processIntent(intent: LoginIntent) {
@@ -60,132 +67,231 @@ class LoginViewModel(
         viewModelScope.launch {
             _intentChannel.receiveAsFlow().collect { intent ->
                 when (intent) {
-                    is LoginIntent.UpdateUsername -> onUsernameChange(intent.username)
-                    is LoginIntent.UpdatePassword -> onPasswordChange(intent.password)
+                    is LoginIntent.UpdateUsername -> updateUsername(intent.username)
+                    is LoginIntent.UpdatePassword -> updatePassword(intent.password)
                     is LoginIntent.TogglePasswordVisibility -> togglePasswordVisibility()
-                    LoginIntent.SubmitLogin -> submitLogin()
-                    LoginIntent.ConnectionEstablished -> onConnectionEstablished()
-                    is LoginIntent.ConnectionFailed -> onConnectionFailed(intent.reason)
+                    is LoginIntent.SubmitLogin -> handleLoginSubmit()
+                    is LoginIntent.ResetStatus -> resetStatus()
                 }
             }
         }
     }
 
-    // --- Métodos para manejar Interacciones de la UI ---
-    private fun onUsernameChange(username: String) {
-        _state.update { it.copy(username = username, error = null) }
+    private fun updateUsername(username: String) {
+        _state.update {
+            it.copy(
+                username = username,
+                // Solo reinicia errores si estábamos en estado de error
+                status = if (it.status == LoginStatus.Error) LoginStatus.Idle else it.status,
+                message = if (it.status == LoginStatus.Error) null else it.message
+            )
+        }
     }
 
-    private fun onPasswordChange(password: String) {
-        _state.update { it.copy(password = password, error = null) }
+    private fun updatePassword(password: String) {
+        _state.update {
+            it.copy(
+                password = password,
+                // Solo reinicia errores si estábamos en estado de error
+                status = if (it.status == LoginStatus.Error) LoginStatus.Idle else it.status,
+                message = if (it.status == LoginStatus.Error) null else it.message
+            )
+        }
     }
 
     private fun togglePasswordVisibility() {
         _state.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
-    private fun submitLogin() {
-        val currentState = _state.value
-        if (currentState.username.isBlank() || currentState.password.isBlank()) {
-            viewModelScope.launch { _effect.send(LoginEffect.ShowToast("Usuario y contraseña no pueden estar vacíos")) }
-            return
-        }
-
-        when (val status = connectionStatus.value) {
-            is ConnectionStatus.Connected -> {
-                performLogin()
-            }
-
-            is ConnectionStatus.Disconnected -> {
-                _state.update {
-                    it.copy(
-                        connectionInProgress = true,
-                        connectionMessage = "Conectando al servidor..."
-                    )
-                }
-                pendingLogin = true
-                connect("ws://192.168.1.33:3000")
-            }
-
-            is ConnectionStatus.Connecting -> {
-                // Ya está intentando conectar
-                _state.update {
-                    it.copy(
-                        connectionInProgress = true,
-                        connectionMessage = "Conectando al servidor..."
-                    )
-                }
-                pendingLogin = true
-            }
-
-            is ConnectionStatus.Error -> TODO()
+    private fun resetStatus() {
+        _state.update {
+            it.copy(
+                status = LoginStatus.Idle,
+                message = null
+            )
         }
     }
 
-    private fun performLogin() {
+    private fun handleLoginSubmit() {
         val currentState = _state.value
+
+        // Validación básica
+        if (currentState.username.isBlank() || currentState.password.isBlank()) {
+            _state.update {
+                it.copy(
+                    status = LoginStatus.Error,
+                    message = "Usuario y contraseña no pueden estar vacíos"
+                )
+            }
+            return
+        }
+
+        // Intentar conectar si no lo estamos ya
+        when (currentState.status) {
+            // Si estamos en Idle o Error, comenzamos el proceso
+            LoginStatus.Idle, LoginStatus.Error -> startConnectionProcess()
+
+            // Si ya estamos conectados, iniciamos directamente la autenticación
+            LoginStatus.Connected -> authenticateUser()
+
+            // En estos estados no hacemos nada para evitar dobles solicitudes
+            LoginStatus.Connecting, LoginStatus.Authenticating, LoginStatus.Success -> {
+                // Opcional: mostrar toast indicando que ya hay una operación en curso
+                viewModelScope.launch {
+                    _effect.send(LoginEffect.ShowToast("Ya hay una operación en curso"))
+                }
+            }
+        }
+    }
+
+    private fun startConnectionProcess() {
         _state.update {
             it.copy(
-                isLoading = true,
-                error = null,
-                connectionInProgress = false,
-                connectionMessage = null
+                status = LoginStatus.Connecting,
+                message = "Conectando al servidor..."
             )
         }
 
         viewModelScope.launch {
             try {
-                signInUseCase(
-                    LoginRequestPayload(
-                        login = currentState.username,
-                        password = currentState.password
-                    )
-                )
-                _effect.send(LoginEffect.NavigateToDashboard)
+                connectToWebSocketUseCase(WS_URL)
+                // La respuesta real será manejada por observeConnectionStatus()
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false) }
-                _effect.send(LoginEffect.ShowToast("Error de login: ${e.localizedMessage ?: e.message}"))
+                handleConnectionError(e)
             }
         }
     }
 
-    private fun onConnectionEstablished() {
-        if (pendingLogin) {
-            pendingLogin = false
-            performLogin()
+    private fun authenticateUser() {
+        val currentState = _state.value
+
+        _state.update {
+            it.copy(
+                status = LoginStatus.Authenticating,
+                message = "Verificando credenciales..."
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                withTimeout(LOGIN_TIMEOUT_MS) {
+                    signInUseCase(
+                        LoginRequestPayload(
+                            login = currentState.username,
+                            password = currentState.password
+                        )
+                    )
+                    Log.d("LoginViewModel", "Solicitud de login enviada, esperando respuesta...")
+                }
+            } catch (e: TimeoutCancellationException) {
+                handleAuthenticationError("Tiempo de espera agotado. Intenta de nuevo.")
+            } catch (e: Exception) {
+                handleAuthenticationError("Error al enviar solicitud: ${e.localizedMessage ?: e.message}")
+            }
         }
     }
 
-    private fun onConnectionFailed(reason: String) {
-        pendingLogin = false
+    private fun handleConnectionError(error: Throwable) {
         _state.update {
             it.copy(
-                connectionInProgress = false,
-                connectionMessage = null,
-                isLoading = false,
-                error = reason
+                status = LoginStatus.Error,
+                message = "Error de conexión: ${error.localizedMessage ?: error.message ?: "Error desconocido"}"
             )
         }
     }
 
-    fun connect(url: String) {
-        viewModelScope.launch {
-            connectToWebSocketUseCase(url)
+    private fun handleAuthenticationError(errorMessage: String) {
+        _state.update {
+            it.copy(
+                status = LoginStatus.Error,
+                message = errorMessage
+            )
         }
     }
 
     private fun observeConnectionStatus() {
         viewModelScope.launch {
-            connectionStatus.collect { status ->
+            observeStatusUseCase().collect { status ->
                 when (status) {
-                    is ConnectionStatus.Connected -> processIntent(LoginIntent.ConnectionEstablished)
-                    is ConnectionStatus.Disconnected -> processIntent(
-                        LoginIntent.ConnectionFailed(
-                            status.reason ?: "Error desconocido al conectar"
-                        )
-                    )
+                    is ConnectionStatus.Connected -> {
+                        _state.update {
+                            it.copy(
+                                status = LoginStatus.Connected,
+                                message = "Conexión establecida"
+                            )
+                        }
 
-                    else -> {}
+                        // Si estábamos en proceso de login, continuamos con la autenticación
+                        if (_state.value.status == LoginStatus.Connecting) {
+                            authenticateUser()
+                        }
+                    }
+
+                    is ConnectionStatus.Disconnected -> {
+                        // Ignoramos el estado inicial
+                        if (status.reason != "Initial") {
+                            _state.update {
+                                it.copy(
+                                    status = LoginStatus.Error,
+                                    message = "Desconectado: ${status.reason ?: "Razón desconocida"}"
+                                )
+                            }
+                        }
+                    }
+
+                    is ConnectionStatus.Connecting -> {
+                        // Este estado ya está manejado por nuestro flujo interno
+                    }
+
+                    is ConnectionStatus.Error -> {
+                        _state.update {
+                            it.copy(
+                                status = LoginStatus.Error,
+                                message = "Error de conexión: ${status.cause.message ?: "Error desconocido"}"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observeWebSocketMessages() {
+        viewModelScope.launch {
+            observeMessagesUseCase().collect { message ->
+                Log.d("LoginViewModel", "Mensaje WS recibido: ${message.text}")
+
+                // Solo procesamos mensajes si estamos en estado de autenticación
+                if (_state.value.status == LoginStatus.Authenticating) {
+                    try {
+                        val loginResponse = json.decodeFromString<WebSocketLoginResponseWrapper>(message.text)
+                        Log.d("LoginViewModel", "Respuesta login: $loginResponse")
+
+                        if (loginResponse.status == 200) {
+                            _state.update {
+                                it.copy(
+                                    status = LoginStatus.Success,
+                                    message = "¡Inicio de sesión exitoso!"
+                                )
+                            }
+                            _effect.send(LoginEffect.NavigateToDashboard)
+                        } else {
+                            _state.update {
+                                it.copy(
+                                    status = LoginStatus.Error,
+                                    message = loginResponse.error ?: "Credenciales inválidas"
+                                )
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e("LoginViewModel", "Error al parsear mensaje: ${e.message}", e)
+                        _state.update {
+                            it.copy(
+                                status = LoginStatus.Error,
+                                message = "Respuesta del servidor inválida"
+                            )
+                        }
+                    }
                 }
             }
         }

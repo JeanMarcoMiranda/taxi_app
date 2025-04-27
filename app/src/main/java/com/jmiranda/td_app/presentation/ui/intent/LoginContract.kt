@@ -6,13 +6,19 @@ import com.jmiranda.td_app.domain.model.User
 data class LoginViewState(
     val username: String = "",
     val password: String = "",
-    val isLoading: Boolean = false,
-    val connectionInProgress: Boolean = false,
-    val connectionMessage: String? = null,
-    val error: String? = null,
-    val isPasswordVisible: Boolean = false,
-    val waitingForLoginResponse: Boolean = false
+    val status: LoginStatus = LoginStatus.Idle,
+    val message: String? = null,
+    val isPasswordVisible: Boolean = false
 )
+
+enum class LoginStatus {
+    Idle,              // Estado inicial o reiniciado
+    Connecting,        // Conectando al WebSocket
+    Connected,         // Conectado, pero no autenticado
+    Authenticating,    // Enviando credenciales
+    Success,           // Autenticado con éxito
+    Error              // Error (conexión o autenticación)
+}
 
 // User Intents on or view
 sealed class LoginIntent {
@@ -20,8 +26,7 @@ sealed class LoginIntent {
     data class UpdatePassword(val password: String) : LoginIntent()
     object TogglePasswordVisibility : LoginIntent()
     object SubmitLogin : LoginIntent()
-    object ConnectionEstablished : LoginIntent()
-    data class ConnectionFailed(val reason: String) : LoginIntent()
+    object ResetStatus : LoginIntent() // Para limpiar errores
 }
 
 sealed class LoginEffect {
