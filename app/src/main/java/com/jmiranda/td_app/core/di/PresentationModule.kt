@@ -1,5 +1,6 @@
 package com.jmiranda.td_app.core.di
 
+import com.jmiranda.td_app.presentation.ui.viewmodel.LoginViewModel
 import com.jmiranda.td_app.presentation.ui.viewmodel.WebSocketViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -13,6 +14,14 @@ val presentationModule = module {
             observeStatusUseCase = get(),
             signInUseCase = get()
             // disconnectUseCase = get() // Si lo inyectas
+        )
+    }
+
+    viewModel {
+        LoginViewModel(
+            signInUseCase = get(),
+            observeWebSocketStatusUseCase = get(),
+            connectToWebSocketUseCase = get()
         )
     }
 }

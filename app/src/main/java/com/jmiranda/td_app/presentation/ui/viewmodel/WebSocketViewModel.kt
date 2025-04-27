@@ -119,7 +119,6 @@ class WebSocketViewModel(
     }
 
     // --- Acciones de la UI de Login ---
-
     fun onUsernameChange(username: String) {
         _loginUiState.update { it.copy(username = username, error = null) } // Limpiar error al escribir
     }

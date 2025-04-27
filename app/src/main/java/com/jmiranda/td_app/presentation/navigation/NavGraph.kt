@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.jmiranda.td_app.presentation.ui.view.DashboardScreen
 import com.jmiranda.td_app.presentation.ui.view.LoginScreen
 
 @Composable
@@ -15,12 +16,16 @@ fun TaxiNavGraph(navController: NavHostController) {
     ) {
         // Login Screen
         composable<Login> {
-            LoginScreen()
+            LoginScreen(navController)
         }
 
         // Dashboard Screen
         composable<Dashboard> {
-            Text("DashBoard")
+            DashboardScreen(
+                isOnline = true,
+                onDrawerItemClicked = {},
+                onFabOptionSelected = {},
+            )
         }
 
         // Service Screen

@@ -79,4 +79,7 @@ dependencies {
 
     // Okhttp
     implementation(libs.okhttp.logging)
+
+    // Material icons extended
+    implementation(libs.compose.material.icons.extended)
 }
