@@ -1,22 +1,23 @@
 package com.jmiranda.td_app.domain.repository
 
-import com.jmiranda.td_app.domain.model.ConnectionStatus
-import com.jmiranda.td_app.domain.model.LoginRequestPayload
-import com.jmiranda.td_app.domain.model.Message
+import com.jmiranda.td_app.domain.model.ConnectionState
+import com.jmiranda.td_app.domain.model.WebSocketMessage
 import kotlinx.coroutines.flow.Flow
 
 interface WebSocketRepository {
-    fun connect(url: String)
-    fun disconnect()
-    // Método para enviar mensajes generales (quizás renombrar a sendTextMessage) -- POSIBLE BORRAR
-    suspend fun sendMessage(message: String)
+    // Connection state as an observable flow
+    val connectionState: Flow<ConnectionState>
 
-    // Nuevo método para enviar el payload de login
-    suspend fun sendLoginMessage(loginPayload: LoginRequestPayload)
+    // Messages received from the server
+    val messages: Flow<WebSocketMessage.Message>
 
-    // Expone los mensajes y el estado como Flows
-    fun observeMessages(): Flow<Message>
-    fun observeConnectionStatus(): Flow<ConnectionStatus>
+    // Connect/disconnect methods
+    suspend fun connect()
+    suspend fun disconnect()
 
-    fun isConnected(): Boolean // Método síncrono simple para verificar el estado actual
+    // Send message to the server
+    suspend fun sendMessage(message: WebSocketMessage.Message): Boolean
+
+    // Method to check if connection is active
+    fun isConnected(): Boolean
 }

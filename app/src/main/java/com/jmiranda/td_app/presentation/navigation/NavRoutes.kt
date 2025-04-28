@@ -6,6 +6,10 @@ sealed interface AppDestination
 
 // Login screen (no arguments)
 @Serializable
+object Onboarding: AppDestination
+
+// Login screen (no arguments)
+@Serializable
 object Login: AppDestination
 
 // Dashboard screen (no arguments)

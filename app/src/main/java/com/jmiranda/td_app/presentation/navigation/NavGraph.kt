@@ -5,15 +5,25 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.jmiranda.td_app.presentation.ui.feature.login.LoginScreen
+import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingScreen
 import com.jmiranda.td_app.presentation.ui.view.DashboardScreen
-import com.jmiranda.td_app.presentation.ui.view.LoginScreen
 
 @Composable
 fun TaxiNavGraph(navController: NavHostController) {
     NavHost(
         navController = navController,
-        startDestination = Login
+        startDestination = Onboarding
     ) {
+        // OnBoarding
+        composable<Onboarding> {
+            OnboardingScreen(
+                onNavigateToMain = {
+                    navController.navigate(Login)
+                }
+            )
+        }
+
         // Login Screen
         composable<Login> {
             LoginScreen(navController)

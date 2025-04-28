@@ -64,8 +64,12 @@ dependencies {
 
     // Ktor Client + Websockets
     implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.websockets)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.client.logging)
+    implementation(libs.ktor.client.serialization)
+    implementation("io.ktor:ktor-websockets:2.3.7")
 
     // Koin
     implementation(libs.bundles.koin)
