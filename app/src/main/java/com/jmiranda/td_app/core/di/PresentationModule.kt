@@ -1,5 +1,7 @@
 package com.jmiranda.td_app.core.di
 
+import com.jmiranda.td_app.presentation.ui.MainViewModel
+import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardViewModel
 import com.jmiranda.td_app.presentation.ui.feature.login.LoginViewModel
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingViewModel
 import org.koin.core.module.dsl.viewModel
@@ -22,5 +24,13 @@ val presentationModule = module {
             observeConnectionStateUseCase = get(),
             connectWebSocketUseCase = get()
         )
+    }
+
+    viewModel {
+        DashboardViewModel()
+    }
+
+    viewModel {
+        MainViewModel()
     }
 }

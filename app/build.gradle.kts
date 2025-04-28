@@ -86,4 +86,7 @@ dependencies {
 
     // Material icons extended
     implementation(libs.compose.material.icons.extended)
+
+    // DataStore
+    implementation(libs.datastore.preferences)
 }

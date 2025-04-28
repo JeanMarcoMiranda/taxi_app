@@ -1,4 +1,4 @@
-package com.jmiranda.td_app.presentation.navigation
+package com.jmiranda.td_app.presentation.ui.navigation
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -7,10 +7,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.jmiranda.td_app.presentation.ui.feature.login.LoginScreen
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingScreen
-import com.jmiranda.td_app.presentation.ui.view.DashboardScreen
+import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardScreen
 
 @Composable
-fun TaxiNavGraph(navController: NavHostController) {
+fun AppNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Onboarding
@@ -23,7 +23,6 @@ fun TaxiNavGraph(navController: NavHostController) {
                 }
             )
         }
-
         // Login Screen
         composable<Login> {
             LoginScreen(navController)
@@ -31,16 +30,7 @@ fun TaxiNavGraph(navController: NavHostController) {
 
         // Dashboard Screen
         composable<Dashboard> {
-            DashboardScreen(
-                isOnline = true,
-                onDrawerItemClicked = {},
-                onFabOptionSelected = {},
-            )
-        }
-
-        // Service Screen
-        composable<Service> { backStackEntry ->
-            Text("Service")
+            DashboardScreen()
         }
 
         // History Screen
@@ -49,3 +39,4 @@ fun TaxiNavGraph(navController: NavHostController) {
         }
     }
 }
+

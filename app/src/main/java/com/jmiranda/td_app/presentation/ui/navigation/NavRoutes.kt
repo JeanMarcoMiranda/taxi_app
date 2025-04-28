@@ -1,4 +1,4 @@
-package com.jmiranda.td_app.presentation.navigation
+package com.jmiranda.td_app.presentation.ui.navigation
 
 import kotlinx.serialization.Serializable
 
@@ -16,14 +16,10 @@ object Login: AppDestination
 @Serializable
 object Dashboard: AppDestination
 
-// Service screen (requires service details)
-@Serializable
-data class Service(
-    val serviceId: String,
-    val clientName: String,
-    val pickupAddress: String
-) : AppDestination
-
 // History screen (no arguments)
 @Serializable
 object History : AppDestination
+
+fun AppDestination.isAuthRoute(): Boolean {
+    return this is Login
+}

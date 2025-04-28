@@ -1,67 +1,36 @@
 package com.jmiranda.td_app.presentation.ui.feature.login
 
-import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jmiranda.td_app.R
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jmiranda.td_app.domain.model.ConnectionState
@@ -73,14 +42,13 @@ import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveMessagesUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
-import com.jmiranda.td_app.presentation.navigation.Dashboard
-import com.jmiranda.td_app.presentation.navigation.Login
+import com.jmiranda.td_app.presentation.ui.navigation.Dashboard
+import com.jmiranda.td_app.presentation.ui.navigation.Login
 import com.jmiranda.td_app.presentation.ui.theme.TDAPPTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.foundation.layout.*
 
 @Composable
 fun LoginScreen(
@@ -100,9 +68,11 @@ fun LoginScreen(
                         popUpTo(Login) { inclusive = true }
                     }
                 }
+
                 is LoginEffect.ShowErrorToast -> {
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is LoginEffect.ShowToast -> {
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
@@ -117,22 +87,22 @@ fun LoginScreen(
     Surface(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding() // Adjusts for keyboard
-            .systemBarsPadding(), // Adds padding for system bars
+            .imePadding()
+            .systemBarsPadding(),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp), // Increased padding for better spacing
-            verticalArrangement = Arrangement.Center, // Center the content vertically
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header
             HeaderSection(uiState.connectionState)
 
-            Spacer(modifier = Modifier.height(32.dp)) // Increased spacing for hierarchy
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Login Form
             LoginForm(
@@ -152,7 +122,7 @@ fun LoginScreen(
                 connectionState = uiState.connectionState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp) // Ensure space at the bottom
+                    .padding(bottom = 16.dp)
             )
         }
     }
@@ -165,12 +135,12 @@ fun HeaderSection(connectionState: ConnectionState) {
     ) {
         Icon(
             imageVector = Icons.Default.LocationOn,
-            contentDescription = "App Logo",
-            modifier = Modifier.size(48.dp), // Slightly larger for prominence
+            contentDescription = stringResource(R.string.app_logo_content_description),
+            modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "Vehicle Tracker",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp
@@ -189,7 +159,7 @@ fun HeaderSection(connectionState: ConnectionState) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Conectado",
+                    text = stringResource(R.string.connected),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -221,7 +191,7 @@ fun LoginForm(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Iniciar Sesión",
+                text = stringResource(R.string.login_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -231,7 +201,7 @@ fun LoginForm(
             OutlinedTextField(
                 value = uiState.username,
                 onValueChange = onUsernameChange,
-                label = { Text("Usuario") },
+                label = { Text(stringResource(R.string.username_label)) },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
@@ -260,7 +230,7 @@ fun LoginForm(
             OutlinedTextField(
                 value = uiState.password,
                 onValueChange = onPasswordChange,
-                label = { Text("Contraseña") },
+                label = { Text(stringResource(R.string.password_label)) },
                 singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 leadingIcon = {
@@ -275,7 +245,10 @@ fun LoginForm(
                     IconButton(onClick = onShowPasswordToggle) {
                         Icon(
                             imageVector = if (showPassword) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
+                            contentDescription = stringResource(
+                                if (showPassword) R.string.hide_password_content_description
+                                else R.string.show_password_content_description
+                            ),
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -330,7 +303,7 @@ fun LoginForm(
                     )
                 } else {
                     Text(
-                        "Ingresar",
+                        text = stringResource(R.string.login_button),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onPrimary
                     )
@@ -338,7 +311,8 @@ fun LoginForm(
             }
 
             if (uiState.connectionState !is ConnectionState.Connected &&
-                uiState.connectionState !is ConnectionState.Connecting) {
+                uiState.connectionState !is ConnectionState.Connecting
+            ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(
                     onClick = onRetryConnection,
@@ -346,12 +320,12 @@ fun LoginForm(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.retry_button_content_description),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        "Reintentar",
+                        text = stringResource(R.string.retry_button),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -366,11 +340,14 @@ fun ConnectionStatusFooter(
     modifier: Modifier = Modifier
 ) {
     val (statusText, textColor) = when (connectionState) {
-        is ConnectionState.Connected -> "Servidor: Online" to MaterialTheme.colorScheme.primary
-        is ConnectionState.Connecting -> "Conectando..." to MaterialTheme.colorScheme.onSurfaceVariant
-        is ConnectionState.Reconnecting -> "Reconectando..." to MaterialTheme.colorScheme.onSurfaceVariant
-        is ConnectionState.Disconnected -> "Servidor: Offline" to MaterialTheme.colorScheme.error
-        is ConnectionState.Error -> "Error: ${connectionState.message}" to MaterialTheme.colorScheme.error
+        is ConnectionState.Connected -> stringResource(R.string.server_online) to MaterialTheme.colorScheme.primary
+        is ConnectionState.Connecting -> stringResource(R.string.connecting) to MaterialTheme.colorScheme.onSurfaceVariant
+        is ConnectionState.Reconnecting -> stringResource(R.string.reconnecting) to MaterialTheme.colorScheme.onSurfaceVariant
+        is ConnectionState.Disconnected -> stringResource(R.string.server_offline) to MaterialTheme.colorScheme.error
+        is ConnectionState.Error -> stringResource(
+            R.string.error_template,
+            connectionState.message
+        ) to MaterialTheme.colorScheme.error
     }
 
     Text(
@@ -383,15 +360,15 @@ fun ConnectionStatusFooter(
 }
 
 // Función para guardar credenciales de usuario (implementación básica)
-private fun saveUserCredentials(context: Context, userId: Int, token: String) {
-    val sharedPrefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
-    with(sharedPrefs.edit()) {
-        putInt("user_id", userId)
-        putString("auth_token", token)
-        putLong("login_time", System.currentTimeMillis())
-        apply()
-    }
-}
+//private fun saveUserCredentials(context: Context, userId: Int, token: String) {
+//    val sharedPrefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+//    with(sharedPrefs.edit()) {
+//        putInt("user_id", userId)
+//        putString("auth_token", token)
+//        putLong("login_time", System.currentTimeMillis())
+//        apply()
+//    }
+//}
 
 @Preview(showBackground = true)
 @Composable
