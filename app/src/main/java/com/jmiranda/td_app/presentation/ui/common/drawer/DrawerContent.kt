@@ -1,5 +1,6 @@
 package com.jmiranda.td_app.presentation.ui.common.drawer
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -64,6 +65,24 @@ fun DrawerContent(
                 },
                 modifier = Modifier.padding(vertical = 4.dp)
             )
+        }
+
+        // Espacio flexible para empujar el botón hacia abajo
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Botón de Logout
+        Button(
+            onClick = { /* Acción de logout */ },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.errorContainer)
+        ) {
+            Text("Logout")
         }
     }
 }

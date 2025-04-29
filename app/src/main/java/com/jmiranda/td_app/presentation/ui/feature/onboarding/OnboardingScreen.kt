@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.jmiranda.td_app.domain.model.ConnectionState
 import org.koin.compose.viewmodel.koinViewModel
 import com.jmiranda.td_app.R
+import com.jmiranda.td_app.presentation.ui.common.ConnectionStateIndicator
 
 @Composable
 fun OnboardingScreen(
@@ -84,9 +85,8 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Connection Status
-            ConnectionStatusSection(
+            ConnectionStateIndicator(
                 connectionState = uiState.connectionState,
-                isConnecting = uiState.connectionState is ConnectionState.Connecting || uiState.connectionState is ConnectionState.Reconnecting
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -168,53 +168,6 @@ fun HeaderSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-fun ConnectionStatusSection(
-    connectionState: ConnectionState,
-    isConnecting: Boolean
-) {
-    AnimatedVisibility(
-        visible = true,
-        enter = fadeIn() + slideInVertically(),
-        exit = fadeOut() + slideOutVertically()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            when {
-                isConnecting -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.connecting),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                connectionState is ConnectionState.Connected -> {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(Color.Green, CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.connected),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
     }
 }
 

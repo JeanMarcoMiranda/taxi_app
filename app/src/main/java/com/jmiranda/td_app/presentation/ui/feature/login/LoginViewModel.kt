@@ -111,7 +111,7 @@ open class LoginViewModel(
                     }
                     is WebSocketMessage.GenericResponse -> {
                         if (message.status != 200) {
-                            _effect.send(LoginEffect.ShowErrorToast("Error: ${message.data?.get("error")}"))
+                            _effect.send(LoginEffect.ShowErrorToast("Error: ${message.error}"))
                             _uiState.update { it.copy(isLoading = false) }
                         }
                     }
