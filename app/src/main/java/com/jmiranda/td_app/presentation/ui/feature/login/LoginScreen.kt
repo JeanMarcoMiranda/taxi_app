@@ -370,36 +370,36 @@ fun ConnectionStatusFooter(
 //    }
 //}
 
-@Preview(showBackground = true)
-@Composable
-fun LoginScreenPreview() {
-    TDAPPTheme {
-        // Preview del ViewModel con ConnectionState.Connected
-        val previewViewModel = object : LoginViewModel(
-            // Implementaciones simuladas
-            object : ObserveConnectionStateUseCase(FakeWebSocketRepository()) {
-                override fun invoke(): Flow<ConnectionState> = flowOf(ConnectionState.Connected)
-            },
-            ObserveMessagesUseCase(FakeWebSocketRepository()),
-            IsConnectedUseCase(FakeWebSocketRepository()),
-            SendMessageUseCase(FakeWebSocketRepository()),
-            ConnectWebSocketUseCase(FakeWebSocketRepository()),
-            DisconnectWebSocketUseCase(FakeWebSocketRepository())
-        ) {}
-
-        LoginScreen(
-            navController = rememberNavController(),
-            viewModel = previewViewModel
-        )
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun LoginScreenPreview() {
+//    TDAPPTheme {
+//        // Preview del ViewModel con ConnectionState.Connected
+//        val previewViewModel = object : LoginViewModel(
+//            // Implementaciones simuladas
+//            object : ObserveConnectionStateUseCase(FakeWebSocketRepository()) {
+//                override fun invoke(): Flow<ConnectionState> = flowOf(ConnectionState.Connected)
+//            },
+//            ObserveMessagesUseCase(FakeWebSocketRepository()),
+//            IsConnectedUseCase(FakeWebSocketRepository()),
+//            SendMessageUseCase(FakeWebSocketRepository()),
+//            ConnectWebSocketUseCase(FakeWebSocketRepository()),
+//            DisconnectWebSocketUseCase(FakeWebSocketRepository())
+//        ) {}
+//
+//        LoginScreen(
+//            navController = rememberNavController(),
+//            viewModel = previewViewModel
+//        )
+//    }
+//}
 
 // Repositorio falso para preview
-private class FakeWebSocketRepository : WebSocketRepository {
-    override val connectionState: Flow<ConnectionState> = flowOf(ConnectionState.Connected)
-    override val messages: Flow<WebSocketMessage.Message> = emptyFlow()
-    override suspend fun connect() {}
-    override suspend fun disconnect() {}
-    override suspend fun sendMessage(message: WebSocketMessage.Message): Boolean = true
-    override fun isConnected(): Boolean = true
-}
+//private class FakeWebSocketRepository : WebSocketRepository {
+//    override val connectionState: Flow<ConnectionState> = flowOf(ConnectionState.Connected)
+//    override val messages: Flow<WebSocketMessage.Message> = emptyFlow()
+//    override suspend fun connect() {}
+//    override suspend fun disconnect() {}
+//    override suspend fun sendMessage(message: WebSocketMessage.Message): Boolean = true
+//    override fun isConnected(): Boolean = true
+//}

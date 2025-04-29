@@ -31,6 +31,8 @@ val presentationModule = module {
     }
 
     viewModel {
-        MainViewModel()
+        MainViewModel(
+            webSocketRepository = get()
+        )
     }
 }

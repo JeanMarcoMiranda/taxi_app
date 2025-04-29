@@ -1,15 +1,13 @@
 package com.jmiranda.td_app.data.source.remote
 
 import android.util.Log
+import com.jmiranda.td_app.data.provider.TokenProvider
 import com.jmiranda.td_app.domain.model.ConnectionState
+import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import io.ktor.client.*
-import io.ktor.client.engine.cio.*
 import io.ktor.client.plugins.websocket.*
-import io.ktor.client.plugins.logging.*
-import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.http.HttpMethod
-import io.ktor.serialization.kotlinx.json.*
 import io.ktor.websocket.* // <= ESTO es necesario (Frame, WebSocketSession, incoming, readText)
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -19,7 +17,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.koin.dsl.module
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.coroutines.cancellation.CancellationException
@@ -28,7 +25,8 @@ class WebSocketDataSource(
     private val client: HttpClient,
     private val baseUrl: String,
     private val json: Json,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val tokenProvider: TokenProvider
 ) {
     private val TAG = "WebSocketDataSource"
 
@@ -69,6 +67,12 @@ class WebSocketDataSource(
 
     // Indicates whether we're currently trying to connect
     private var isConnecting = false
+
+    // IMPORTANT: User State
+    private val _currentUser = MutableStateFlow<User?>(null)
+    val currentUser: Flow<User?> = _currentUser.asStateFlow()
+    val isLoggedIn: Flow<Boolean> = tokenProvider.token.map { it != null }
+    val authToken: Flow<String?> = tokenProvider.token
 
     /**
      * Connects to the WebSocket server
@@ -138,7 +142,7 @@ class WebSocketDataSource(
      */
     suspend fun disconnect() {
         intentionalDisconnect = true
-        connectionJob?.cancel()
+        connectionJob?.takeIf { it.isActive }?.cancel()
         webSocketSession?.close()
         webSocketSession = null
         _connectionState.value = ConnectionState.Disconnected
@@ -203,11 +207,24 @@ class WebSocketDataSource(
                                     // Si contiene data.token, probablemente es una respuesta de autenticación
                                     if (jsonObject["data"]?.jsonObject?.containsKey("token") == true) {
                                         // Usar decodeFromString directamente con el texto JSON original
-                                        val signInResponse = json.decodeFromString<WebSocketMessage.SignInResponse>(text)
+                                        val signInResponse =
+                                            json.decodeFromString<WebSocketMessage.SignInResponse>(
+                                                text
+                                            )
+
+                                        // Save the token
+                                        tokenProvider.saveToken(signInResponse.data.token)
+
+                                        // Update the user data
+                                        _currentUser.value = signInResponse.data.user
+
                                         _messages.emit(signInResponse)
                                     } else {
                                         // Es una respuesta genérica
-                                        val genericResponse = json.decodeFromString<WebSocketMessage.GenericResponse>(text)
+                                        val genericResponse =
+                                            json.decodeFromString<WebSocketMessage.GenericResponse>(
+                                                text
+                                            )
                                         _messages.emit(genericResponse)
                                     }
                                 }
@@ -226,6 +243,12 @@ class WebSocketDataSource(
             Log.e(TAG, "Error while receiving", e)
             if (e is CancellationException) throw e
         }
+    }
+
+    suspend fun logout(): Result<Unit> = runCatching {
+        // cachedToken?.let { authApi.logout() }
+        tokenProvider.saveToken(null)
+        _currentUser.value = null
     }
 
     /**
@@ -259,7 +282,8 @@ class WebSocketDataSource(
      */
     private fun calculateBackoffTime(): Long {
         // Calculate base backoff with exponential growth
-        val baseBackoff = INITIAL_BACKOFF_TIME * BACKOFF_MULTIPLIER.pow(retryAttempt.toDouble()).toLong()
+        val baseBackoff =
+            INITIAL_BACKOFF_TIME * BACKOFF_MULTIPLIER.pow(retryAttempt.toDouble()).toLong()
 
         // Apply maximum limit
         val cappedBackoff = min(baseBackoff, MAX_BACKOFF_TIME)
@@ -290,6 +314,7 @@ class WebSocketDataSource(
             }
             """.trimIndent()
             }
+
             is WebSocketMessage.UserOnlineRequest -> {
                 """
             {
@@ -301,6 +326,7 @@ class WebSocketDataSource(
             }
             """.trimIndent()
             }
+
             is WebSocketMessage.PingRequest -> {
                 """
             {
@@ -308,6 +334,7 @@ class WebSocketDataSource(
             }
             """.trimIndent()
             }
+
             is WebSocketMessage.LocationUpdateRequest -> {
                 """
             {
@@ -321,6 +348,7 @@ class WebSocketDataSource(
             }
             """.trimIndent()
             }
+
             else -> encodeToString(message)
         }
     }

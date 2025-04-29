@@ -1,5 +1,6 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,13 +40,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jmiranda.td_app.presentation.ui.LocalAuthToken
+import com.jmiranda.td_app.presentation.ui.LocalCurrentUser
 import com.jmiranda.td_app.presentation.ui.LocalDrawerState
+import com.jmiranda.td_app.presentation.ui.LocalIsLoggedIn
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+private val TAG = "DashboardScreen"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
+    // GlobalState
+    val currentUser = LocalCurrentUser.current
+    val isLoggedIn = LocalIsLoggedIn.current
+    val authToken = LocalAuthToken.current
+
+    Log.d(TAG, "This is the user currentState: ${isLoggedIn}")
+    Log.d(TAG, "This is the user token: ${authToken}")
+    Log.d(TAG, "This is the user: ${currentUser}")
+
+    // ViewModelState
     val state by viewModel.state.collectAsStateWithLifecycle()
     var menuExpanded by remember { mutableStateOf(false) }
     val drawerState = LocalDrawerState.current

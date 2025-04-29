@@ -31,26 +31,6 @@ sealed class WebSocketMessage {
             val token: String,
             val user: User
         )
-
-        @Serializable // ¡Clase anidada también necesita @Serializable!
-        data class User(
-            val id: Int,
-            val name: String,
-            val lastname: String,
-            val username: String,
-            val email: String,
-            val account_status: String,
-            val presence_status: String,
-            val is_admin: Boolean,
-            val created_at: String,
-            val make: String?,
-            val model: String?,
-            val color: String?,
-            val plate: String?,
-            val number: String?,
-            val latitude: Double?,
-            val longitude: Double?
-        )
     }
 
     // User online status (Agregar @Serializable si se deserializa)
