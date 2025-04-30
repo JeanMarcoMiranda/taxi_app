@@ -6,6 +6,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import com.jmiranda.td_app.presentation.ui.LocalDrawerState
 import com.jmiranda.td_app.presentation.ui.navigation.NavigationManager
 import kotlinx.coroutines.launch
 
@@ -17,7 +18,7 @@ fun AppDrawer(
     val currentRoute = navigationManager.currentRoute()
     val shouldShowDrawer = navigationManager.shouldShowDrawer()
 
-    var drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerState = LocalDrawerState.current
     val scope = rememberCoroutineScope()
 
     if (shouldShowDrawer) {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.presentation.ui.navigation.AppDestination
 import com.jmiranda.td_app.presentation.ui.navigation.Dashboard
 import com.jmiranda.td_app.presentation.ui.navigation.History
@@ -25,7 +26,7 @@ data class MenuItem(
 fun DrawerContent(
     currentRoute: AppDestination?,
     onDestinationClicked: (route: AppDestination) -> Unit,
-    onCloseDrawer: () -> Unit
+    onCloseDrawer: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -72,7 +73,7 @@ fun DrawerContent(
 
         // Botón de Logout
         Button(
-            onClick = { /* Acción de logout */ },
+            onClick = {  },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),

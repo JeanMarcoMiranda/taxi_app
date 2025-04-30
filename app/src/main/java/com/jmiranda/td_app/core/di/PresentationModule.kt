@@ -32,7 +32,10 @@ val presentationModule = module {
 
     viewModel {
         MainViewModel(
-            webSocketRepository = get()
+            getCurrentUserUseCase = get(),
+            getIsLoggedInUseCase = get(),
+            getAuthTokenUseCase = get(),
+            logoutUseCase = get()
         )
     }
 }

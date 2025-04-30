@@ -5,39 +5,41 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.User
-import com.jmiranda.td_app.domain.repository.WebSocketRepository
+import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
+import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.presentation.ui.navigation.Login
 import com.jmiranda.td_app.presentation.ui.navigation.Onboarding
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class MainViewModel(
-    private val webSocketRepository: WebSocketRepository
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val getIsLoggedInUseCase: GetIsLoggedInUseCase,
+    private val getAuthTokenUseCase: GetAuthTokenUseCase,
+    private val logoutUseCase: LogoutUserUseCase
 ) : ViewModel() {
-    // Exponer el usuario actual con un valor inicial
-    val currentUser: StateFlow<User?> = webSocketRepository.currentUser
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L), // Para detener el flujo después de 5 segundos de inactividad
-            initialValue = null // Valor inicial hasta que el flujo emita algo
-        )
-
-    // Exponer el estado de autenticación con un valor inicial
-    val isLoggedIn: StateFlow<Boolean> = webSocketRepository.isLoggedIn
+    val currentUser: StateFlow<User?> = getCurrentUserUseCase()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false // Valor inicial hasta que el flujo emita algo
+            initialValue = null
         )
 
-    // Exponer el token actual como StateFlow con un valor inicial
-    val authToken: StateFlow<String?> = webSocketRepository.authToken
+    val isLoggedIn: StateFlow<Boolean> = getIsLoggedInUseCase()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = null // Valor inicial hasta que el flujo emita algo
+            initialValue = false
+        )
+
+    val authToken: StateFlow<String?> = getAuthTokenUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = null
         )
 
     private val _isDrawerEnabled = mutableStateOf(true)

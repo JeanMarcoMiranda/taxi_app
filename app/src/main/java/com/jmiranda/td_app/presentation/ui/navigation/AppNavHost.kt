@@ -5,12 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.jmiranda.td_app.presentation.ui.LocalIsLoggedIn
 import com.jmiranda.td_app.presentation.ui.feature.login.LoginScreen
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingScreen
 import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardScreen
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
+    val isLoggedIn = LocalIsLoggedIn.current
+
     NavHost(
         navController = navController,
         startDestination = Onboarding
@@ -19,8 +22,13 @@ fun AppNavHost(navController: NavHostController) {
         composable<Onboarding> {
             OnboardingScreen(
                 onNavigateToMain = {
-                    navController.navigate(Login)
+                    if(isLoggedIn) {
+                        navController.navigate(Dashboard)
+                    } else {
+                        navController.navigate(Login)
+                    }
                 }
+
             )
         }
         // Login Screen

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,6 +70,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
     // Usamos un offset para posicionar el menú encima del FAB
     val fabOffset = remember { mutableStateOf(Offset(0f, 0f)) }
 
+    Log.d(TAG, "This is the drawer state: ${drawerState.isClosed}")
     Scaffold(
         topBar = {
             TopAppBar(
@@ -76,7 +78,9 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                     IconButton(
                         onClick = {
                             scope.launch {
-                                drawerState.open()
+                                drawerState.apply {
+                                    if(isClosed) open() else close()
+                                }
                             }
                         }
                     ) {

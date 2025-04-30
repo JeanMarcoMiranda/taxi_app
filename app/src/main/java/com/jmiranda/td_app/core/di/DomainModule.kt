@@ -1,5 +1,9 @@
 package com.jmiranda.td_app.core.di
 
+import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
+import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.DisconnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
@@ -18,4 +22,10 @@ val domainModule = module {
     factory { ObserveMessagesUseCase(get()) }
     factory { ObserveConnectionStateUseCase(get()) }
     factory { SendMessageUseCase(repository = get()) }
+
+    // User State
+    factory { LogoutUserUseCase(repository = get()) }
+    single { GetCurrentUserUseCase(get()) }
+    single { GetIsLoggedInUseCase(get()) }
+    single { GetAuthTokenUseCase(get()) }
 }

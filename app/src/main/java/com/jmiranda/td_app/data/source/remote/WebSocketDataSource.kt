@@ -247,7 +247,7 @@ class WebSocketDataSource(
 
     suspend fun logout(): Result<Unit> = runCatching {
         // cachedToken?.let { authApi.logout() }
-        tokenProvider.saveToken(null)
+        tokenProvider.saveToken(token = null)
         _currentUser.value = null
     }
 
