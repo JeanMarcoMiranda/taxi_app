@@ -27,7 +27,12 @@ val presentationModule = module {
     }
 
     viewModel {
-        DashboardViewModel()
+        DashboardViewModel(
+            observeConnectionStateUseCase = get(),
+            observeMessagesUseCase = get(),
+            isConnectedUseCase = get(),
+            sendMessageUseCase = get()
+        )
     }
 
     viewModel {

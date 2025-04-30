@@ -1,6 +1,7 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -57,20 +61,35 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
     val currentUser = LocalCurrentUser.current
     val isLoggedIn = LocalIsLoggedIn.current
     val authToken = LocalAuthToken.current
+    val currentUserId = currentUser?.id
 
     Log.d(TAG, "This is the user currentState: ${isLoggedIn}")
     Log.d(TAG, "This is the user token: ${authToken}")
     Log.d(TAG, "This is the user: ${currentUser}")
 
-    // ViewModelState
+    // ViewModel State
     val state by viewModel.state.collectAsStateWithLifecycle()
     var menuExpanded by remember { mutableStateOf(false) }
     val drawerState = LocalDrawerState.current
     val scope = rememberCoroutineScope()
-    // Usamos un offset para posicionar el menú encima del FAB
+    val context = LocalContext.current
     val fabOffset = remember { mutableStateOf(Offset(0f, 0f)) }
 
-    Log.d(TAG, "This is the drawer state: ${drawerState.isClosed}")
+    // Handle Effects
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is DashboardEffect.ShowToast -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
+
+                is DashboardEffect.ShowErrorToast -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -79,7 +98,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         onClick = {
                             scope.launch {
                                 drawerState.apply {
-                                    if(isClosed) open() else close()
+                                    if (isClosed) open() else close()
                                 }
                             }
                         }
@@ -103,11 +122,19 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                             )
                         }
                 ) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = "Menu",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    if (state.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "Menu",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
 
                 DropdownMenu(
@@ -123,10 +150,23 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                     DropdownMenuItem(
                         text = { Text("Go Online") },
                         onClick = {
-                            viewModel.handleIntent(DashboardIntent.GoOnline)
-                            menuExpanded = false
+                            if (currentUserId != null && authToken != null) {
+                                viewModel.handleIntent(
+                                    DashboardIntent.GoOnline(
+                                        currentUserId,
+                                        authToken
+                                    )
+                                )
+                                menuExpanded = false
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Usuario no autenticado",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         },
-                        enabled = !state.isConnected,
+                        enabled = !state.isConnected && !state.isLoading,
                         leadingIcon = {
                             Icon(
                                 Icons.Default.CloudQueue,
@@ -140,17 +180,19 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                     DropdownMenuItem(
                         text = { Text("Go Offline") },
                         onClick = {
-                            viewModel.handleIntent(DashboardIntent.GoOffline)
-                            menuExpanded = false
+                            if (currentUserId != null && authToken != null) {
+                                viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
+                                menuExpanded = false
+                            } else {
+                                Toast.makeText(context, "Usuario no autenticado", Toast.LENGTH_SHORT).show()
+                            }
                         },
-                        enabled = state.isConnected,
+                        enabled = state.isConnected && !state.isLoading,
                         leadingIcon = {
                             Icon(
                                 Icons.Default.CloudOff,
                                 contentDescription = null,
-                                tint = if (state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = 0.38f
-                                )
+                                tint = if (state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                             )
                         }
                     )
@@ -162,7 +204,8 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -178,6 +221,15 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp)
             )
+            if (state.errorMessage != null) {
+                Text(
+                    text = state.errorMessage!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+            }
         }
     }
 }

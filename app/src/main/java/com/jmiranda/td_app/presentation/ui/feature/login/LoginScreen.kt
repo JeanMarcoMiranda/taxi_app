@@ -30,24 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmiranda.td_app.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.jmiranda.td_app.domain.model.ConnectionState
-import com.jmiranda.td_app.domain.model.WebSocketMessage
-import com.jmiranda.td_app.domain.repository.WebSocketRepository
-import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
-import com.jmiranda.td_app.domain.usecase.websocket.DisconnectWebSocketUseCase
-import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
-import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
-import com.jmiranda.td_app.domain.usecase.websocket.ObserveMessagesUseCase
-import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
 import com.jmiranda.td_app.presentation.ui.navigation.Dashboard
 import com.jmiranda.td_app.presentation.ui.navigation.Login
-import com.jmiranda.td_app.presentation.ui.theme.TDAPPTheme
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

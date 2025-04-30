@@ -7,6 +7,7 @@ import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.presentation.ui.common.drawer.AppDrawer
 import com.jmiranda.td_app.presentation.ui.navigation.AppNavHost
 import com.jmiranda.td_app.presentation.ui.navigation.NavigationManager
+import com.jmiranda.td_app.presentation.ui.navigation.Onboarding
 import kotlinx.coroutines.flow.StateFlow
 
 import org.koin.compose.viewmodel.koinViewModel
@@ -34,7 +35,10 @@ fun MainScreen(
         LocalIsLoggedIn provides isLoggedIn,
         LocalAuthToken provides authToken
     ) {
-        AppDrawer(navigationManager = navigationManager) {
+        AppDrawer(navigationManager = navigationManager, onLogout = {
+            mainViewModel.logout()
+            navController.navigate(Onboarding)
+        }) {
             AppNavHost(navController = navController)
         }
     }

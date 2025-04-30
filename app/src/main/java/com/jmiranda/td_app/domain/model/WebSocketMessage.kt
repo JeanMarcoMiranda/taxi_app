@@ -42,6 +42,14 @@ sealed class WebSocketMessage {
         override val action: String = "user.online"
     }
 
+    @Serializable
+    data class UserOfflineRequest(
+        val userId: Int,
+        val token: String
+    ) : Message {
+        override val action: String = "user.offline"
+    }
+
     // Ping message (Agregar @Serializable si se deserializa)
     @Serializable
     object PingRequest : Message {

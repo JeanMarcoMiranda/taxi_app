@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppDrawer(
     navigationManager: NavigationManager,
+    onLogout: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val currentRoute = navigationManager.currentRoute()
@@ -35,7 +36,8 @@ fun AppDrawer(
                             scope.launch {
                                 drawerState.close()
                             }
-                        }
+                        },
+                        onLogout = onLogout
                     )
                 }
             },

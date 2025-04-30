@@ -327,6 +327,18 @@ class WebSocketDataSource(
             """.trimIndent()
             }
 
+            is WebSocketMessage.UserOfflineRequest -> {
+                """
+            {
+                "action": "${message.action}",
+                "payload": {
+                    "userId": ${message.userId},
+                    "token": "${message.token}"
+                }
+            }
+            """.trimIndent()
+            }
+
             is WebSocketMessage.PingRequest -> {
                 """
             {

@@ -16,16 +16,22 @@ class NavigationManager(val navController: NavHostController) {
     // Navega a un destino específico
     fun navigateTo(destination: AppDestination) {
         try {
+            // Evitar navegación si ya estamos en el destino
+            val currentRoute = navController.currentDestination?.route
+            if (currentRoute == destination.route()) {
+                Log.d(TAG, "Already at destination: $destination, skipping navigation")
+                return
+            }
+
             navController.navigate(destination) {
                 launchSingleTop = true
                 Log.d(TAG, "Navigation options - launchSingleTop: $launchSingleTop")
 
-                if (destination == Dashboard) {
-                    val popUpRoute = Json.encodeToString(serializer<AppDestination>(), Dashboard)
-                    Log.d(TAG, "Popping back stack to Dashboard, popUpRoute: $popUpRoute")
-                    popUpTo(popUpRoute) {
+                // Para destinos que usan el drawer, limpiar el back stack hasta Dashboard
+                if (NavGraph.shouldShowDrawer(destination)) {
+                    popUpTo(Dashboard) {
                         inclusive = false
-                        Log.d(TAG, "PopUpTo configured - inclusive: $inclusive")
+                        Log.d(TAG, "PopUpTo configured - route: ${Dashboard.route()}, inclusive: $inclusive")
                     }
                 }
             }
@@ -48,23 +54,15 @@ class NavigationManager(val navController: NavHostController) {
         }
 
         return when (route) {
-            "com.jmiranda.td_app.presentation.ui.navigation.Onboarding" -> Onboarding
-            "com.jmiranda.td_app.presentation.ui.navigation.Login" -> Login
-            "com.jmiranda.td_app.presentation.ui.navigation.Dashboard" -> Dashboard
-            "com.jmiranda.td_app.presentation.ui.navigation.History" -> History
+            Onboarding.route() -> Onboarding
+            Login.route() -> Login
+            Dashboard.route() -> Dashboard
+            History.route() -> History
             else -> {
+                Log.w(TAG, "Unknown route: $route")
                 null
             }
         }
-
-//        return try {
-//            val decodedDestination = Json.decodeFromString(serializer<AppDestination>(), route)
-//            Log.d(TAG, "Successfully decoded route to destination: $decodedDestination")
-//            decodedDestination
-//        } catch (e: Exception) {
-//            Log.e(TAG, "Error decoding route: $route, error: ${e.message}", e)
-//            null
-//        }
     }
 
     // Determina si se debe mostrar el drawer basado en la ruta actual
