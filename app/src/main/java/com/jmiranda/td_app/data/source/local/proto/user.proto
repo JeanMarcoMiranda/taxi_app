@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+option java_package = "com.jmiranda.td_app.data.datastore";
+option java_multiple_files = true;
+
+message UserDetail {
+  int32 id = 1;
+  string name = 2;
+  string lastname = 3;
+  string username = 4;
+  string email = 5;
+  string account_status = 6;
+  string presence_status = 7;
+  bool is_admin = 8;
+  string created_at = 9;
+
+  // Campos opcionales
+  optional string make = 10;
+  optional string model = 11;
+  optional string color = 12;
+  optional string plate = 13;
+  optional string number = 14;
+  optional double latitude = 15;
+  optional double longitude = 16;
+}
