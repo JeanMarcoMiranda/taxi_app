@@ -98,6 +98,10 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.protobuf.javalite)
     implementation(libs.protobuf.kotlin.lite)
+
+    // Geolocation
+    implementation(libs.play.services.location)
+    implementation(libs.accompanist.permissions)
 }
 
 protobuf {

@@ -181,10 +181,19 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         text = { Text("Go Offline") },
                         onClick = {
                             if (currentUserId != null && authToken != null) {
-                                viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
+                                viewModel.handleIntent(
+                                    DashboardIntent.GoOffline(
+                                        currentUserId,
+                                        authToken
+                                    )
+                                )
                                 menuExpanded = false
                             } else {
-                                Toast.makeText(context, "Usuario no autenticado", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    "Usuario no autenticado",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
                         enabled = state.isConnected && !state.isLoading,
@@ -192,7 +201,9 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                             Icon(
                                 Icons.Default.CloudOff,
                                 contentDescription = null,
-                                tint = if (state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                tint = if (state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = 0.38f
+                                )
                             )
                         }
                     )
