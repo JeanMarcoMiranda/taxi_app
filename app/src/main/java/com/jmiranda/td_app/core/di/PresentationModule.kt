@@ -33,7 +33,8 @@ val presentationModule = module {
             observeConnectionStateUseCase = get(),
             observeMessagesUseCase = get(),
             isConnectedUseCase = get(),
-            sendMessageUseCase = get()
+            sendMessageUseCase = get(),
+            saveLocalUser = get()
         )
     }
 

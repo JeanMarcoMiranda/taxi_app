@@ -33,6 +33,19 @@ sealed class WebSocketMessage {
         )
     }
 
+    @Serializable
+    data class ConnectionResponse(
+        val status: Int,
+        val data: ConnectionData
+    ) : Message {
+        override val action: String = "connection_response"
+
+        @Serializable
+        data class ConnectionData(
+            val message: User
+        )
+    }
+
     // User online status (Agregar @Serializable si se deserializa)
     @Serializable
     data class UserOnlineRequest(

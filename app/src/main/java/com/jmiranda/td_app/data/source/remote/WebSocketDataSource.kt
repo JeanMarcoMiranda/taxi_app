@@ -195,15 +195,24 @@ class WebSocketDataSource(
                                 val status = jsonObject["status"]?.jsonPrimitive?.int
 
                                 if (status != null) {
-                                    // Si contiene data.token, probablemente es una respuesta de autenticación
-                                    if (jsonObject["data"]?.jsonObject?.containsKey("token") == true) {
-                                        // Usar decodeFromString directamente con el texto JSON original
-                                        val signInResponse =
-                                            json.decodeFromString<WebSocketMessage.SignInResponse>(
-                                                text
-                                            )
+                                    val jsonMessageData = jsonObject["data"]
+                                    if (jsonMessageData != null) {
+                                        if (jsonMessageData.jsonObject.containsKey("token") == true) {
+                                            // Usar decodeFromString directamente con el texto JSON original
+                                            val signInResponse =
+                                                json.decodeFromString<WebSocketMessage.SignInResponse>(
+                                                    text
+                                                )
 
-                                        _messages.emit(signInResponse)
+                                            _messages.emit(signInResponse)
+                                        } else if (jsonMessageData.jsonObject.containsKey("message") == true) {
+                                            val connectionResponse =
+                                                json.decodeFromString<WebSocketMessage.ConnectionResponse>(
+                                                    text
+                                                )
+
+                                            _messages.emit(connectionResponse)
+                                        }
                                     } else {
                                         // Es una respuesta genérica
                                         val genericResponse =

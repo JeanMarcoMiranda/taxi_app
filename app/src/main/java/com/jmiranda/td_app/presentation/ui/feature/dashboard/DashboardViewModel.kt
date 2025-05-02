@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.ConnectionState
 import com.jmiranda.td_app.domain.model.WebSocketMessage
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveMessagesUseCase
@@ -25,6 +26,7 @@ class DashboardViewModel(
     private val observeMessagesUseCase: ObserveMessagesUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
+    private val saveLocalUser: SaveLocalUserUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState())
     val state: StateFlow<DashboardState> = _state.asStateFlow()
@@ -84,6 +86,31 @@ class DashboardViewModel(
         messageObserverJob = viewModelScope.launch {
             observeMessagesUseCase().collect { message ->
                 when (message) {
+                    is WebSocketMessage.ConnectionResponse -> {
+                        _state.update { it.copy(isLoading = false) }
+                        if (message.status == 200) {
+                            val updatedUser = message.data.message
+                            saveLocalUser(updatedUser)
+
+                            if (updatedUser.presence_status == "online") {
+                                _effect.send(DashboardEffect.ShowToast("Usuario en estado online"))
+                            } else {
+                                _effect.send(DashboardEffect.ShowToast("Usuario en estado offline"))
+                            }
+                        } else {
+                            // Error en la solicitud
+                            val errorMsg = "Usuario no se pudo conectar o desconectar"
+                            _state.update {
+                                it.copy(
+                                    errorMessage = errorMsg,
+                                    isLoading = false
+                                )
+                            }
+                            _effect.send(DashboardEffect.ShowErrorToast(errorMsg))
+                        }
+
+                    }
+
                     is WebSocketMessage.GenericResponse -> {
                         _state.update { it.copy(isLoading = false) }
                         if (message.status == 200) {
