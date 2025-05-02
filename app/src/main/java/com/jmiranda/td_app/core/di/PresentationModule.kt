@@ -43,7 +43,9 @@ val presentationModule = module {
             getCurrentUserUseCase = get(),
             getIsLoggedInUseCase = get(),
             getAuthTokenUseCase = get(),
-            logoutUseCase = get()
+            logoutUseCase = get(),
+            isConnectedUseCase = get(),
+            sendMessageUseCase = get()
         )
     }
 }
