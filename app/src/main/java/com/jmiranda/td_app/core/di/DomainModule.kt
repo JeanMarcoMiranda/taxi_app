@@ -4,6 +4,8 @@ import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.DisconnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
@@ -14,7 +16,6 @@ import kotlinx.io.discardingSink
 import org.koin.dsl.module
 
 val domainModule = module {
-
     // Provee los Use Cases que dependen del WebSocketRepository
     factory { ConnectWebSocketUseCase(repository = get()) }
     factory { DisconnectWebSocketUseCase(repository = get()) }
@@ -24,8 +25,10 @@ val domainModule = module {
     factory { SendMessageUseCase(repository = get()) }
 
     // User State
-    factory { LogoutUserUseCase(repository = get()) }
-    single { GetCurrentUserUseCase(get()) }
-    single { GetIsLoggedInUseCase(get()) }
-    single { GetAuthTokenUseCase(get()) }
+    factory { LogoutUserUseCase(authRepository = get()) }
+    factory { SaveLocalUserUseCase(authRepository = get()) }
+    factory { SaveLocalTokenUseCase(authRepository = get()) }
+    single { GetCurrentUserUseCase(authRepository = get()) }
+    single { GetIsLoggedInUseCase(authRepository = get()) }
+    single { GetAuthTokenUseCase(authRepository = get()) }
 }

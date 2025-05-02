@@ -27,5 +27,4 @@ class AuthRepositoryImpl(
     override suspend fun saveToken(token: String) {
         tokenDataSource.saveToken(token)
     }
-
 }

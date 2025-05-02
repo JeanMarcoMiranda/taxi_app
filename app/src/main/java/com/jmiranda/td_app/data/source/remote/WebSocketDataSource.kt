@@ -1,9 +1,7 @@
 package com.jmiranda.td_app.data.source.remote
 
 import android.util.Log
-import com.jmiranda.td_app.data.provider.TokenProvider
 import com.jmiranda.td_app.domain.model.ConnectionState
-import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*

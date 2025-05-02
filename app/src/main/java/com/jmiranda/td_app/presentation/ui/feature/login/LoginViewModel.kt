@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.ConnectionState
 import com.jmiranda.td_app.domain.model.WebSocketMessage
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.DisconnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 open class LoginViewModel(
+    private val saveUserLocal: SaveLocalUserUseCase,
+    private val saveTokenLocal: SaveLocalTokenUseCase,
     private val observeConnectionStateUseCase: ObserveConnectionStateUseCase,
     private val observeMessagesUseCase: ObserveMessagesUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
@@ -91,11 +95,11 @@ open class LoginViewModel(
 
                         if (message.status == 200) {
                             // Guardar token para uso futuro (podría usar un TokenRepository)
-//                            val token = message.data.token
-//                            val userId = message.data.user.id
-//
-//                            // Navegar al dashboard
-//                            _effect.send(LoginEffect.NavigateToDashboard())
+                            val token = message.data.token
+                            val user = message.data.user
+
+                            saveUserLocal(user)
+                            saveTokenLocal(token)
 
                             _effect.send(LoginEffect.NavigateToDashboard)
                         } else {
