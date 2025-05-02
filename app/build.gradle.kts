@@ -90,8 +90,11 @@ dependencies {
     // Material icons extended
     implementation(libs.compose.material.icons.extended)
 
-    // DataStore
+    // DataStore preferences
     implementation(libs.datastore.preferences)
+    implementation(libs.datastore.preferences.core)
+
+    // Proto Datastore
     implementation(libs.datastore)
     implementation(libs.protobuf.javalite)
     implementation(libs.protobuf.kotlin.lite)
