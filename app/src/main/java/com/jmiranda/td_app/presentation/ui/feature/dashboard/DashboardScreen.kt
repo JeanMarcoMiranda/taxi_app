@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,8 +28,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +85,22 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                 is DashboardEffect.ShowErrorToast -> {
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
+            }
+        }
+    }
+
+    // To go offline when the aplication stops
+    DisposableEffect(Unit) {
+        onDispose {
+            Log.d(TAG, "DashboardScreen is being disposed. Checking state...")
+            // Verificamos si está conectado Y si tenemos la info necesaria antes de intentar desconectar
+            if (state.isConnected && currentUserId != null && authToken != null) {
+                Log.d(TAG, "User is connected, attempting to go offline on dispose.")
+                viewModel.handleIntent(
+                    DashboardIntent.GoOffline(currentUserId, authToken)
+                )
+            } else {
+                Log.d(TAG, "User is not connected or missing auth data. Not sending GoOffline intent.")
             }
         }
     }

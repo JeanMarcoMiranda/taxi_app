@@ -79,13 +79,6 @@ fun OnboardingScreen(
             // Connection Status
             ConnectionStateIndicator(
                 connectionState = uiState.connectionState,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Error Message and Retry
-            ErrorSection(
-                errorMessage = uiState.errorMessage,
                 onRetry = { viewModel.handleIntent(OnboardingIntent.RetryConnection) }
             )
 
@@ -164,51 +157,6 @@ fun HeaderSection() {
 }
 
 @Composable
-fun ErrorSection(
-    errorMessage: String?,
-    onRetry: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = errorMessage != null,
-        enter = fadeIn(),
-        exit = fadeOut()
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = errorMessage ?: "",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(
-                onClick = onRetry,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.retry_button_content_description),
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.retry_button),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun ContinueButton(
     enabled: Boolean,
     onClick: () -> Unit
@@ -241,7 +189,9 @@ fun ContinueButton(
             style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = FontWeight.SemiBold
             ),
-            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(
+                alpha = 0.38f
+            )
         )
     }
 }
@@ -256,7 +206,10 @@ fun ConnectionStatusFooter(
         is ConnectionState.Connecting -> stringResource(R.string.connecting) to MaterialTheme.colorScheme.onSurfaceVariant
         is ConnectionState.Reconnecting -> stringResource(R.string.reconnecting) to MaterialTheme.colorScheme.onSurfaceVariant
         is ConnectionState.Disconnected -> stringResource(R.string.server_offline) to MaterialTheme.colorScheme.error
-        is ConnectionState.Error -> stringResource(R.string.error_template, connectionState.message) to MaterialTheme.colorScheme.error
+        is ConnectionState.Error -> stringResource(
+            R.string.error_template,
+            connectionState.message
+        ) to MaterialTheme.colorScheme.error
     }
 
     Text(

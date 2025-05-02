@@ -32,11 +32,9 @@ fun OnboardingScreenPreview(
         ) {
             HeaderSection()
             Spacer(modifier = Modifier.height(32.dp))
-            ConnectionStateIndicator(connectionState = uiState.connectionState)
-            Spacer(modifier = Modifier.height(16.dp))
-            ErrorSection(
-                errorMessage = uiState.errorMessage,
-                onRetry = onRetry
+            ConnectionStateIndicator(
+                connectionState = uiState.connectionState,
+                onRetry = onRetry // Pass the retry lambda
             )
             Spacer(modifier = Modifier.height(32.dp))
             ContinueButton(

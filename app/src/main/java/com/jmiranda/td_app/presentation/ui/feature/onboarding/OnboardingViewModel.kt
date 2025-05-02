@@ -1,5 +1,6 @@
 package com.jmiranda.td_app.presentation.ui.feature.onboarding
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.ConnectionState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+val TAG = "OnboardingViewModel"
 
 class OnboardingViewModel(
     private val connectWebSocketUseCase: ConnectWebSocketUseCase, // Use Case para iniciar/reintentar conexión
@@ -75,11 +77,14 @@ class OnboardingViewModel(
     private fun observeConnectionState() {
         viewModelScope.launch {
             observeConnectionStateUseCase().collectLatest { domainState ->
+                if(domainState is ConnectionState.Error) {
+                    Log.d(TAG, "This is the error while connecting ${domainState.message}")
+                }
                 _uiState.update { currentState ->
                     currentState.copy(
                         connectionState = domainState,
                         // Mapear el estado del dominio al estado de la UI
-                        errorMessage = if (domainState is ConnectionState.Error) domainState.message else null,
+                        errorMessage = if (domainState is ConnectionState.Error) "Connection failed: Try again" else null,
                         isButtonEnabled = domainState is ConnectionState.Connected // Botón habilitado solo si está conectado
                     )
                 }
