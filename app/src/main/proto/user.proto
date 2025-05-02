@@ -1,9 +1,9 @@
 syntax = "proto3";
 
-option java_package = "com.jmiranda.td_app.data.datastore";
+option java_package = "com.jmiranda.td_app.data.proto";
 option java_multiple_files = true;
 
-message UserDetail {
+message UserProto {
   int32 id = 1;
   string name = 2;
   string lastname = 3;

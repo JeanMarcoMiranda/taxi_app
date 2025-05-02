@@ -26,7 +26,6 @@ class WebSocketDataSource(
     private val baseUrl: String,
     private val json: Json,
     private val scope: CoroutineScope,
-    private val tokenProvider: TokenProvider
 ) {
     private val TAG = "WebSocketDataSource"
 
@@ -67,12 +66,6 @@ class WebSocketDataSource(
 
     // Indicates whether we're currently trying to connect
     private var isConnecting = false
-
-    // IMPORTANT: User State
-    private val _currentUser = MutableStateFlow<User?>(null)
-    val currentUser: Flow<User?> = _currentUser.asStateFlow()
-    val isLoggedIn: Flow<Boolean> = tokenProvider.token.map { it != null }
-    val authToken: Flow<String?> = tokenProvider.token
 
     /**
      * Connects to the WebSocket server
@@ -212,12 +205,6 @@ class WebSocketDataSource(
                                                 text
                                             )
 
-                                        // Save the token
-                                        tokenProvider.saveToken(signInResponse.data.token)
-
-                                        // Update the user data
-                                        _currentUser.value = signInResponse.data.user
-
                                         _messages.emit(signInResponse)
                                     } else {
                                         // Es una respuesta genérica
@@ -243,12 +230,6 @@ class WebSocketDataSource(
             Log.e(TAG, "Error while receiving", e)
             if (e is CancellationException) throw e
         }
-    }
-
-    suspend fun logout(): Result<Unit> = runCatching {
-        // cachedToken?.let { authApi.logout() }
-        tokenProvider.saveToken(token = null)
-        _currentUser.value = null
     }
 
     /**

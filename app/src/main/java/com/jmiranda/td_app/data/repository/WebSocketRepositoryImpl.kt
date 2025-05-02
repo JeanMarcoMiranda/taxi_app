@@ -2,7 +2,6 @@ package com.jmiranda.td_app.data.repository
 
 import com.jmiranda.td_app.data.source.remote.WebSocketDataSource
 import com.jmiranda.td_app.domain.model.ConnectionState
-import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.repository.WebSocketRepository
 import kotlinx.coroutines.flow.Flow
@@ -10,11 +9,6 @@ import kotlinx.coroutines.flow.Flow
 class WebSocketRepositoryImpl(
     private val webSocketDataSource: WebSocketDataSource,
 ) : WebSocketRepository {
-    // -- Global state
-    override val currentUser: Flow<User?> = webSocketDataSource.currentUser
-    override val isLoggedIn: Flow<Boolean> = webSocketDataSource.isLoggedIn
-    override val authToken: Flow<String?> = webSocketDataSource.authToken
-
     // -- Websocket
     override val connectionState: Flow<ConnectionState> = webSocketDataSource.connectionState
     override val messages: Flow<WebSocketMessage.Message> = webSocketDataSource.messages
@@ -33,9 +27,5 @@ class WebSocketRepositoryImpl(
 
     override fun isConnected(): Boolean {
         return webSocketDataSource.isConnected()
-    }
-
-    override suspend fun logout(): Result<Unit> {
-       return webSocketDataSource.logout()
     }
 }
