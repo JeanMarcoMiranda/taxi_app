@@ -33,10 +33,10 @@ open class LoginViewModel(
     private val disconnectWebSocketUseCase: DisconnectWebSocketUseCase // Añadido para mejor manejo de recursos
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginViewState())
-    val uiState: StateFlow<LoginViewState> = _uiState.asStateFlow()
+    open val uiState: StateFlow<LoginViewState> = _uiState.asStateFlow()
 
     private val _effect = Channel<LoginEffect>(Channel.BUFFERED)
-    val effect: Flow<LoginEffect> = _effect.receiveAsFlow()
+    open val effect: Flow<LoginEffect> = _effect.receiveAsFlow()
 
     private var connectionJob: Job? = null
     private var messageObserverJob: Job? = null
@@ -125,7 +125,7 @@ open class LoginViewModel(
         }
     }
 
-    fun processIntent(intent: LoginIntent) {
+    open fun processIntent(intent: LoginIntent) {
         when (intent) {
             is LoginIntent.InitializeConnection -> initializeConnection()
             is LoginIntent.UpdateUsername -> updateUsername(intent.username)

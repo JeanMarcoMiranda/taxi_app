@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,18 +53,18 @@ private object DesignTokens {
 // Configuración de estado para cada tipo de conexión
 private data class StateConfig(
     val color: Color,
-    val label: String,
+    val label: Int,
     val showIcon: Boolean
 )
 
 @Composable
 private fun getStateConfig(state: ConnectionState): StateConfig {
     return when (state) {
-        is ConnectionState.Connected -> StateConfig(Color.Green, "Conectado", true)
-        is ConnectionState.Connecting -> StateConfig(Color.Blue, "Conectando...", false)
-        is ConnectionState.Disconnected -> StateConfig(Color.Gray, "Desconectado", false)
-        is ConnectionState.Reconnecting -> StateConfig(Color.Yellow, "Reconectando...", false)
-        is ConnectionState.Error -> StateConfig(Color.Red, "Error", true)
+        is ConnectionState.Connected -> StateConfig(Color.Green, R.string.connected, true)
+        is ConnectionState.Connecting -> StateConfig(Color.Blue, R.string.connecting, false)
+        is ConnectionState.Disconnected -> StateConfig(Color.Gray, R.string.disconnected, false)
+        is ConnectionState.Reconnecting -> StateConfig(Color.Yellow, R.string.reconnecting, false)
+        is ConnectionState.Error -> StateConfig(Color.Red, R.string.error, true)
     }
 }
 
@@ -102,7 +99,7 @@ fun ConnectionStateIndicator(
                 showIcon = stateConfig.showIcon
             )
             Text(
-                text = stateConfig.label,
+                text = stringResource(stateConfig.label),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.FontSizeSmall),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -110,7 +107,7 @@ fun ConnectionStateIndicator(
             // Mensaje de error (si aplica)
             if (connectionState is ConnectionState.Error && connectionState.message != null) {
                 Text(
-                    text = "Failed to connect: try again",
+                    text = stringResource(R.string.error_message),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
@@ -119,7 +116,7 @@ fun ConnectionStateIndicator(
             }
         }
 
-        if(connectionState is ConnectionState.Error) {
+        if (connectionState is ConnectionState.Error) {
             // Botón de reintento
             RetryButton(onClick = onRetry)
         }

@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">TD-APP</string>
-
     <string name="app_logo_content_description">App Logo</string>
     <string name="connected">Connected</string>
     <string name="login_title">Sign In</string>
@@ -18,4 +17,7 @@
     <string name="error_template">Error: %s</string>
     <string name="app_tagline">Track your vehicles in real-time</string>
     <string name="continue_button">Continue</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="error">Error</string>
+    <string name="error_message">Failed to connect: try again</string>
 </resources>

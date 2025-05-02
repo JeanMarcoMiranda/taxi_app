@@ -102,6 +102,9 @@ dependencies {
     // Geolocation
     implementation(libs.play.services.location)
     implementation(libs.accompanist.permissions)
+
+    // Mockk
+    implementation(libs.mockk)
 }
 
 protobuf {
