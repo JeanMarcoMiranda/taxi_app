@@ -16,7 +16,8 @@ val dataModule = module {
     single {
         WebSocketDataSource(
             client = get(),
-            baseUrl = "ws://192.168.1.33:3000",
+//            baseUrl = "ws://192.168.1.33:3000",
+            baseUrl = "wss://td-api-production.up.railway.app/",
             json = get(),
             scope = get(),
         )

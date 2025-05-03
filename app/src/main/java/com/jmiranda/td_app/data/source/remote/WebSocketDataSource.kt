@@ -80,14 +80,21 @@ class WebSocketDataSource(
 
         connectionJob = scope.launch {
             try {
+                // Parse the baseUrl to extract protocol, host, and port
+                val (protocol, host, port) = parseUrl(baseUrl)
+
                 client.webSocket(
                     method = HttpMethod.Get,
-                    // Extrae el host: texto después de :// y antes del puerto (el último :)
-                    host = baseUrl.substringAfter("://").substringBeforeLast(":"),
-                    // Extrae el puerto: texto después del último : y conviértelo a Int
-                    port = baseUrl.substringAfterLast(":").toInt(),
-                    // Para una URL sin path explícito como ws://host:port, el path por defecto es la raíz "/"
-                    path = "/"
+                    host = host,
+                    port = port,
+                    path = "/",
+                    request = {
+                        // Ensure the correct protocol is used (ws or wss)
+                        url.protocol = when (protocol) {
+                            "wss" -> io.ktor.http.URLProtocol.WSS
+                            else -> io.ktor.http.URLProtocol.WS
+                        }
+                    }
                 ) {
                     webSocketSession = this
                     _connectionState.value = ConnectionState.Connected
@@ -105,18 +112,18 @@ class WebSocketDataSource(
 
                     // Wait for the session to complete
                     messageJob.join()
-                    // Si join() termina, la sesión se cerró. Cancelar pendingJob para esta sesión.
-                    pendingJob.cancel() // Correcto aquí.
+                    pendingJob.cancel()
 
-                    // Si no desconectamos intencionalmente, intentar reconectar
+                    // If not intentionally disconnected, attempt to reconnect
                     if (!intentionalDisconnect) {
                         _connectionState.value = ConnectionState.Reconnecting
-                        reconnect() // Esto lanzará una NUEVA conexión con un NUEVO pendingJob
+                        reconnect()
                     }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "WebSocket connection failed", e)
                 _connectionState.value = ConnectionState.Error("Connection failed: ${e.message}", e)
+
 
 //                if (!intentionalDisconnect) {
 //                    _connectionState.value = ConnectionState.Reconnecting
@@ -126,6 +133,32 @@ class WebSocketDataSource(
                 isConnecting = false
             }
         }
+    }
+
+    /**
+     * Parses the WebSocket URL to extract protocol, host, and port
+     */
+    private fun parseUrl(url: String): Triple<String, String, Int> {
+        // Extract protocol (ws or wss)
+        val protocol = url.substringBefore("://").lowercase()
+        val withoutProtocol = url.substringAfter("://")
+
+        // Extract host and port
+        val host: String
+        val port: Int
+
+        if (withoutProtocol.contains(":")) {
+            // Port is explicitly specified
+            host = withoutProtocol.substringBeforeLast(":")
+            val portStr = withoutProtocol.substringAfterLast(":").substringBefore("/")
+            port = portStr.toIntOrNull() ?: if (protocol == "wss") 443 else 80
+        } else {
+            // No port specified, use default based on protocol
+            host = withoutProtocol.substringBefore("/")
+            port = if (protocol == "wss") 443 else 80
+        }
+
+        return Triple(protocol, host, port)
     }
 
     /**
