@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class DashboardViewModel(
+open class DashboardViewModel(
     private val observeConnectionStateUseCase: ObserveConnectionStateUseCase,
     private val observeMessagesUseCase: ObserveMessagesUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
@@ -29,10 +29,10 @@ class DashboardViewModel(
     private val saveLocalUser: SaveLocalUserUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState())
-    val state: StateFlow<DashboardState> = _state.asStateFlow()
+    open val state: StateFlow<DashboardState> = _state.asStateFlow()
 
     private val _effect = Channel<DashboardEffect>(Channel.BUFFERED)
-    val effect: Flow<DashboardEffect> = _effect.receiveAsFlow()
+    open val effect: Flow<DashboardEffect> = _effect.receiveAsFlow()
 
     private var connectionJob: Job? = null
     private var messageObserverJob: Job? = null
@@ -136,7 +136,7 @@ class DashboardViewModel(
         }
     }
 
-    fun handleIntent(intent: DashboardIntent) {
+    open fun handleIntent(intent: DashboardIntent) {
         when (intent) {
             is DashboardIntent.GoOnline -> goOnline(userId = intent.userId, token = intent.token)
             is DashboardIntent.GoOffline -> goOffline(userId = intent.userId, token = intent.token)

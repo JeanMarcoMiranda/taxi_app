@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.Packaging
 import com.google.protobuf.gradle.id
 
 plugins {
@@ -40,6 +41,15 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+
+    packaging {
+        resources.excludes.addAll(
+            listOf(
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md",
+            )
+        )
     }
 }
 
