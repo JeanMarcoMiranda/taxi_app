@@ -7,12 +7,16 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jmiranda.td_app.presentation.ui.navigation.AppDestination
 import com.jmiranda.td_app.presentation.ui.navigation.Dashboard
 import com.jmiranda.td_app.presentation.ui.navigation.History
+import com.jmiranda.td_app.R
+import com.jmiranda.td_app.presentation.ui.common.LanguageSelector
 
 // Clase auxiliar para los elementos del menú
 data class MenuItem(
@@ -35,21 +39,28 @@ fun DrawerContent(
             .padding(16.dp)
     ) {
         Spacer(modifier = Modifier.height(32.dp))
-        Text(
-            text = "Mi Aplicación",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium
+            )
+            LanguageSelector()
+        }
         Spacer(modifier = Modifier.height(24.dp))
 
         // Lista de elementos del menú
         val menuItems = listOf(
             MenuItem(
-                title = "Dashboard",
+                title = stringResource(R.string.dashboard),
                 icon = Icons.Default.Home,
                 route = Dashboard
             ),
             MenuItem(
-                title = "History",
+                title = stringResource(R.string.history),
                 icon = Icons.Default.History,
                 route = History
             ),
@@ -86,7 +97,7 @@ fun DrawerContent(
             ),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.errorContainer)
         ) {
-            Text("Logout")
+            Text(stringResource(R.string.logout))
         }
     }
 }

@@ -20,4 +20,10 @@
     <string name="disconnected">Desconectado</string>
     <string name="error">Error</string>
     <string name="error_message">No se pudo conectar: intenta de nuevo</string>
+    <string name="dashboard">Tablero</string>
+    <string name="history">Historial</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="language_button">Idioma: %s</string>
+    <string name="language_english">Inglés</string>
+    <string name="language_spanish">Español</string>
 </resources>

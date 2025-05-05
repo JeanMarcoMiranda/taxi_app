@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TD-APP</string>
+    <string name="app_name" translatable="false">TD-APP</string>
     <string name="app_logo_content_description">App Logo</string>
     <string name="connected">Connected</string>
     <string name="login_title">Sign In</string>
@@ -20,4 +20,12 @@
     <string name="disconnected">Disconnected</string>
     <string name="error">Error</string>
     <string name="error_message">Failed to connect: try again</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="history">History</string>
+    <string name="logout">Logout</string>
+    <string name="language_button">Language: %s</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_english_abbr" translatable="false">EN</string>
+    <string name="language_spanish_abbr" translatable="false">ES</string>
 </resources>
