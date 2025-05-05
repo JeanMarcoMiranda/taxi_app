@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_logo_content_description">Logotipo de la aplicación</string>
+    <string name="connected">Conectado</string>
+    <string name="login_title">Iniciar sesión</string>
+    <string name="username_label">Nombre de usuario</string>
+    <string name="password_label">Contraseña</string>
+    <string name="show_password_content_description">Mostrar contraseña</string>
+    <string name="hide_password_content_description">Ocultar contraseña</string>
+    <string name="login_button">Iniciar sesión</string>
+    <string name="retry_button">Reintentar</string>
+    <string name="retry_button_content_description">Reintentar conexión</string>
+    <string name="server_online">Servidor: En línea</string>
+    <string name="server_offline">Servidor: Sin conexión</string>
+    <string name="connecting">Conectando...</string>
+    <string name="reconnecting">Reconectando...</string>
+    <string name="error_template">Error: %s</string>
+    <string name="app_tagline">Rastrea tus vehículos en tiempo real</string>
+    <string name="continue_button">Continuar</string>
+    <string name="disconnected">Desconectado</string>
+    <string name="error">Error</string>
+    <string name="error_message">No se pudo conectar: intenta de nuevo</string>
+</resources>
