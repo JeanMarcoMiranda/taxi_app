@@ -1,11 +1,11 @@
 package com.jmiranda.td_app.domain.usecase.auth
 
 import com.jmiranda.td_app.domain.model.User
-import com.jmiranda.td_app.domain.repository.AuthRepository
+import com.jmiranda.td_app.domain.repository.UserDataRepository
 import kotlinx.coroutines.flow.Flow
 
 class GetCurrentUserUseCase(
-    private val authRepository: AuthRepository
+    private val userDataRepository: UserDataRepository
 ) {
-    operator fun invoke(): Flow<User?> = authRepository.currentUser
+    operator fun invoke(): Flow<User?> = userDataRepository.currentUser
 }

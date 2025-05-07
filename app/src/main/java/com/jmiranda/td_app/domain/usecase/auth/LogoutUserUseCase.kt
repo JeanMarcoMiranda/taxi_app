@@ -1,9 +1,14 @@
 package com.jmiranda.td_app.domain.usecase.auth
 
-import com.jmiranda.td_app.domain.repository.AuthRepository
+import com.jmiranda.td_app.domain.repository.TokenRepository
+import com.jmiranda.td_app.domain.repository.UserDataRepository
 
-class LogoutUserUseCase(private val authRepository: AuthRepository) {
+class LogoutUserUseCase(
+    private val userRepository: UserDataRepository,
+    private val tokenRepository: TokenRepository
+) {
     suspend operator fun invoke() {
-        authRepository.logout()
+        userRepository.clearUser()
+        tokenRepository.clearToken()
     }
 }

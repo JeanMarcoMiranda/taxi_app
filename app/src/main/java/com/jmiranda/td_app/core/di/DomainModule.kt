@@ -25,10 +25,10 @@ val domainModule = module {
     factory { SendMessageUseCase(repository = get()) }
 
     // User State
-    factory { LogoutUserUseCase(authRepository = get()) }
-    factory { SaveLocalUserUseCase(authRepository = get()) }
-    factory { SaveLocalTokenUseCase(authRepository = get()) }
-    single { GetCurrentUserUseCase(authRepository = get()) }
-    single { GetIsLoggedInUseCase(authRepository = get()) }
-    single { GetAuthTokenUseCase(authRepository = get()) }
+    factory { LogoutUserUseCase(tokenRepository = get(), userRepository = get()) }
+    factory { SaveLocalUserUseCase(userDataRepository = get()) }
+    single { GetCurrentUserUseCase(userDataRepository = get()) }
+    factory { SaveLocalTokenUseCase(tokenRepository = get()) }
+    single { GetIsLoggedInUseCase(tokenRepository = get()) }
+    single { GetAuthTokenUseCase(tokenRepository = get()) }
 }

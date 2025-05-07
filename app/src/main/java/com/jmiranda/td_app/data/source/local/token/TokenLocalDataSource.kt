@@ -15,8 +15,6 @@ class TokenLocalDataSource(private val context: Context) {
     companion object {
         private const val TOKEN_KEY_NAME = "auth_token"
         private val TOKEN_KEY = stringPreferencesKey(TOKEN_KEY_NAME)
-
-
     }
 
     private val tokenFlow: Flow<String?> = context.dataStore.data
@@ -47,3 +45,5 @@ class TokenLocalDataSource(private val context: Context) {
         }
     }
 }
+
+class DataStoreException(message: String, cause: Throwable? = null) : Exception(message, cause)
