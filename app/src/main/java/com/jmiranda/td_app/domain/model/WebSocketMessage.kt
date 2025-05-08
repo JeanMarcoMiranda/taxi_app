@@ -80,6 +80,48 @@ sealed class WebSocketMessage {
         override val action: String = "location.update"
     }
 
+    @Serializable
+    data class UserToPickupRequest(
+        val serviceId: Int,
+        val userId: Int,
+        val token: String
+    ) : Message {
+        override val action: String = "user.topickup"
+    }
+
+    @Serializable
+    data class UserWaitingRequest(
+        val userId: Int,
+        val token: String
+    ) : Message {
+        override val action: String = "user.waiting"
+    }
+
+    @Serializable
+    data class UserCallRequest(
+        val userId: Int,
+        val token: String
+    ) : Message {
+        override val action: String = "user.call"
+    }
+
+    @Serializable
+    data class UserToDropOffRequest(
+        val userId: Int,
+        val token: String
+    ) : Message {
+        override val action: String = "user.todropoff"
+    }
+
+    @Serializable
+    data class UserService(
+        val serviceId: Int,
+        val userName: String,
+        val direction: String
+    ) : Message {
+        override val action: String = "user.service"
+    }
+
     // Generic response - Modificada para manejar errores y datos genéricos
     @Serializable // ¡Aquí está la clave para que se pueda deserializar!
     data class GenericResponse(
@@ -97,80 +139,3 @@ sealed class WebSocketMessage {
         override val action: String = "generic_response"
     }
 }
-//sealed class WebSocketMessage {
-//    // Base message interface
-//    interface Message {
-//        val action: String
-//    }
-//
-//    // Authentication message
-//    data class SignInRequest(
-//        val login: String,
-//        val password: String
-//    ) : Message {
-//        override val action: String = "signin"
-//    }
-//
-//    // Authentication response
-//    data class SignInResponse(
-//        val status: Int,
-//        val data: UserData
-//    ) : Message {
-//        override val action: String = "signin_response"
-//
-//        data class UserData(
-//            val token: String,
-//            val user: User
-//        )
-//
-//        data class User(
-//            val id: Int,
-//            val name: String,
-//            val lastname: String,
-//            val username: String,
-//            val email: String,
-//            val account_status: String,
-//            val presence_status: String,
-//            val is_admin: Boolean,
-//            val created_at: String,
-//            val make: String?,
-//            val model: String?,
-//            val color: String?,
-//            val plate: String?,
-//            val number: String?,
-//            val latitude: Double?,
-//            val longitude: Double?
-//        )
-//    }
-//
-//    // User online status
-//    data class UserOnlineRequest(
-//        val userId: Int,
-//        val token: String
-//    ) : Message {
-//        override val action: String = "user.online"
-//    }
-//
-//    // Ping message
-//    object PingRequest : Message {
-//        override val action: String = "ping"
-//    }
-//
-//    // Location update
-//    data class LocationUpdateRequest(
-//        val userId: Int,
-//        val latitude: Double,
-//        val longitude: Double,
-//        val token: String
-//    ) : Message {
-//        override val action: String = "location.update"
-//    }
-//
-//    // Generic response
-//    data class GenericResponse(
-//        val status: Int,
-//        val data: Map<String, Any>? = null
-//    ) : Message {
-//        override val action: String = "generic_response"
-//    }
-//}
