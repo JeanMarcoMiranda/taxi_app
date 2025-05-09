@@ -35,9 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jmiranda.td_app.R
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.presentation.ui.LocalAuthToken
 import com.jmiranda.td_app.presentation.ui.LocalCurrentUser
@@ -78,10 +80,45 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 is DashboardEffect.ShowToast -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            when (effect.message) {
+                                "User is online" -> R.string.user_online
+                                "User is offline" -> R.string.user_offline
+                                "Connected to server" -> R.string.connected_to_server
+                                "Disconnected from server" -> R.string.disconnected_from_server
+                                "Heading to pickup location" -> R.string.going_to_pickup_confirmed
+                                "Waiting for user" -> R.string.waiting_for_user
+                                "Service in progress" -> R.string.service_in_progress
+                                "Service accepted" -> R.string.service_accepted
+                                "Service declined" -> R.string.service_declined
+                                "Service completed" -> R.string.service_completed
+                                "State updated successfully" -> R.string.state_updated_successfully
+                                else -> R.string.state_updated_successfully // Fallback
+                            }
+                        ),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 is DashboardEffect.ShowErrorToast -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            when (effect.message) {
+                                "Error sending connection request" -> R.string.connection_request_error
+                                "Error sending disconnection request" -> R.string.disconnection_request_error
+                                "Error accepting service" -> R.string.accept_service_error
+                                "Error confirming arrival" -> R.string.confirm_arrival_error
+                                "Error confirming pickup" -> R.string.confirm_pickup_error
+                                "Error completing service" -> R.string.complete_service_error
+                                "User could not connect or disconnect" -> R.string.user_connection_failed
+                                "Error updating state" -> R.string.state_update_error
+                                else -> R.string.error // Fallback
+                            }
+                        ),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 is DashboardEffect.ShowServiceBottomSheet -> {
                     showBottomSheet = true
@@ -92,8 +129,20 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                     showConfirmationDialog = true
                 }
                 is DashboardEffect.ActionConfirmed -> {
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                    if (effect.message == "Servicio declinado" || effect.message == "Servicio completado") {
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            when (effect.message) {
+                                "Servicio declinado" -> R.string.service_declined
+                                "Servicio completado" -> R.string.service_completed
+                                else -> R.string.state_updated_successfully // Fallback
+                            }
+                        ),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (effect.message == context.getString(R.string.service_declined) ||
+                        effect.message == context.getString(R.string.service_completed)
+                    ) {
                         showBottomSheet = false
                     }
                 }
@@ -192,6 +241,7 @@ private fun ConnectionStatusDisplay(
     errorMessage: String?,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -199,13 +249,17 @@ private fun ConnectionStatusDisplay(
     ) {
         Icon(
             imageVector = if (isConnected) Icons.Default.CloudQueue else Icons.Default.CloudOff,
-            contentDescription = if (isConnected) "Connected" else "Disconnected",
+            contentDescription = stringResource(
+                if (isConnected) R.string.connected else R.string.disconnected
+            ),
             modifier = Modifier.size(100.dp),
             tint = MaterialTheme.colorScheme.primary
         )
 
         Text(
-            text = if (isConnected) "Connected" else "Disconnected",
+            text = stringResource(
+                if (isConnected) R.string.connected else R.string.disconnected
+            ),
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp)
@@ -213,7 +267,7 @@ private fun ConnectionStatusDisplay(
 
         errorMessage?.let {
             Text(
-                text = it,
+                text = stringResource(R.string.connection_error, it),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
@@ -231,16 +285,16 @@ private fun ConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Confirmar Acción") },
-        text = { Text("¿Estás seguro de que deseas $action?") },
+        title = { Text(stringResource(R.string.confirm_action_title)) },
+        text = { Text(stringResource(R.string.confirm_action_message, action)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Confirmar")
+                Text(stringResource(R.string.confirm_button))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.cancel_button))
             }
         }
     )
@@ -294,7 +348,7 @@ private fun ServiceBottomSheet(
                 )
                 else -> {
                     Text(
-                        text = "Estado de servicio desconocido",
+                        text = stringResource(R.string.unknown_service_state),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
@@ -312,7 +366,7 @@ private fun PendingServiceContent(
     onHandleIntent: (DashboardIntent) -> Unit
 ) {
     Text(
-        text = "Pending Ride",
+        text = stringResource(R.string.pending_ride),
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.padding(bottom = 16.dp)
     )
@@ -344,7 +398,7 @@ private fun PendingServiceContent(
                 .weight(1f)
                 .padding(end = 8.dp)
         ) {
-            Text("Aceptar")
+            Text(stringResource(R.string.accept_button))
         }
 
         Button(
@@ -363,7 +417,7 @@ private fun PendingServiceContent(
                 .weight(1f)
                 .padding(start = 8.dp)
         ) {
-            Text("Declinar")
+            Text(stringResource(R.string.decline_button))
         }
     }
 }
@@ -376,7 +430,7 @@ private fun ToPickupServiceContent(
     onHandleIntent: (DashboardIntent) -> Unit
 ) {
     Text(
-        text = "Going to pick-up location",
+        text = stringResource(R.string.going_to_pickup),
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.padding(bottom = 16.dp)
     )
@@ -399,7 +453,7 @@ private fun ToPickupServiceContent(
         },
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text("Arrived to location")
+        Text(stringResource(R.string.arrived_to_location_button))
     }
 }
 
@@ -411,7 +465,7 @@ private fun WaitingServiceContent(
     onHandleIntent: (DashboardIntent) -> Unit
 ) {
     Text(
-        text = "Confirm pick-up",
+        text = stringResource(R.string.confirm_pickup),
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.padding(bottom = 16.dp)
     )
@@ -434,7 +488,7 @@ private fun WaitingServiceContent(
         },
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text("User Picked-up")
+        Text(stringResource(R.string.user_picked_up_button))
     }
 }
 
@@ -446,7 +500,7 @@ private fun ToDropoffServiceContent(
     onHandleIntent: (DashboardIntent) -> Unit
 ) {
     Text(
-        text = "On service",
+        text = stringResource(R.string.on_service),
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.padding(bottom = 16.dp)
     )
@@ -469,7 +523,7 @@ private fun ToDropoffServiceContent(
         },
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text("Complete Service")
+        Text(stringResource(R.string.complete_service_button))
     }
 }
 
@@ -479,13 +533,13 @@ private fun ServiceClientInfo(
     address: String
 ) {
     Text(
-        text = "Requested by: $clientName",
+        text = stringResource(R.string.requested_by, clientName),
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(bottom = 8.dp)
     )
 
     Text(
-        text = "Pickup Address: $address",
+        text = stringResource(R.string.pickup_address, address),
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(bottom = 16.dp)
     )
@@ -502,7 +556,7 @@ private fun handleConnectionAction(
     } else {
         Toast.makeText(
             context,
-            "Usuario no autenticado",
+            context.getString(R.string.unauthenticated_user),
             Toast.LENGTH_SHORT
         ).show()
     }

@@ -58,18 +58,18 @@ open class DashboardViewModel(
 
                 when (connectionState) {
                     is ConnectionState.Connected -> {
-                        _effect.send(DashboardEffect.ShowToast("Conectado al servidor"))
+                        _effect.send(DashboardEffect.ShowToast("Connected to server"))
                     }
 
                     is ConnectionState.Disconnected -> {
                         if (_state.value.isLoading) {
                             _state.update { it.copy(isLoading = false) }
                         }
-                        _effect.send(DashboardEffect.ShowErrorToast("Desconectado del servidor"))
+                        _effect.send(DashboardEffect.ShowErrorToast("Disconnected from server"))
                     }
 
                     is ConnectionState.Error -> {
-                        _effect.send(DashboardEffect.ShowErrorToast("Error de conexión: ${connectionState.message}"))
+                        _effect.send(DashboardEffect.ShowErrorToast("Connection error: ${connectionState.message}"))
                         _state.update { it.copy(isLoading = false) }
                     }
 
@@ -99,20 +99,20 @@ open class DashboardViewModel(
                             when (newStage) {
                                 "online" -> {
                                     saveLocalUser(updatedUser)
-                                    _effect.send(DashboardEffect.ShowToast("Usuario en estado online"))
+                                    _effect.send(DashboardEffect.ShowToast("User is online"))
                                 }
 
                                 "offline" -> {
                                     saveLocalUser(updatedUser)
-                                    _effect.send(DashboardEffect.ShowToast("Usuario en estado offline"))
+                                    _effect.send(DashboardEffect.ShowToast("User is offline"))
                                 }
 
-                                "topickup" -> _effect.send(DashboardEffect.ActionConfirmed("Dirigiéndose a la ubicación de recogida"))
-                                "waiting" -> _effect.send(DashboardEffect.ActionConfirmed("Esperando al usuario"))
-                                "todropoff" -> _effect.send(DashboardEffect.ActionConfirmed("En servicio"))
+                                "topickup" -> _effect.send(DashboardEffect.ActionConfirmed("Heading to pickup location"))
+                                "waiting" -> _effect.send(DashboardEffect.ActionConfirmed("Waiting for user"))
+                                "todropoff" -> _effect.send(DashboardEffect.ActionConfirmed("Service in progress"))
                             }
                         } else {
-                            val errorMsg = "Usuario no se pudo conectar o desconectar"
+                            val errorMsg = "User could not connect or disconnect"
                             _state.update {
                                 it.copy(
                                     errorMessage = errorMsg,
@@ -127,16 +127,16 @@ open class DashboardViewModel(
                         _state.update { it.copy(isLoading = false) }
                         if (message.status == 200) {
                             _state.update { it.copy(serviceStage = "topickup") }
-                            _effect.send(DashboardEffect.ActionConfirmed("Dirigiéndose a la ubicación de recogida"))
+                            _effect.send(DashboardEffect.ActionConfirmed("Service accepted"))
                         }
                     }
 
                     is WebSocketMessage.GenericResponse -> {
                         _state.update { it.copy(isLoading = false) }
                         if (message.status == 200) {
-                            _effect.send(DashboardEffect.ShowToast("Estado actualizado correctamente"))
+                            _effect.send(DashboardEffect.ShowToast("State updated successfully"))
                         } else {
-                            val errorMsg = message.error ?: "Error al actualizar estado"
+                            val errorMsg = message.error ?: "Error updating state"
                             _state.update {
                                 it.copy(
                                     errorMessage = errorMsg,
@@ -160,7 +160,7 @@ open class DashboardViewModel(
             is DashboardIntent.GoOffline -> goOffline(userId = intent.userId, token = intent.token)
             is DashboardIntent.AcceptService -> {
                 viewModelScope.launch {
-                    _effect.send(DashboardEffect.ShowConfirmationDialog("Aceptar servicio") {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("accept the service") {
                         acceptService(intent.serviceId, intent.userId, intent.token)
                     })
                 }
@@ -168,7 +168,7 @@ open class DashboardViewModel(
 
             is DashboardIntent.DeclineService -> {
                 viewModelScope.launch {
-                    _effect.send(DashboardEffect.ShowConfirmationDialog("Declinar servicio") {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("decline the service") {
                         declineService(intent.serviceId, intent.userId, intent.token)
                     })
                 }
@@ -176,7 +176,7 @@ open class DashboardViewModel(
 
             is DashboardIntent.ArrivedToPickup -> {
                 viewModelScope.launch {
-                    _effect.send(DashboardEffect.ShowConfirmationDialog("Confirmar llegada") {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("confirm arrival") {
                         arrivedToPickup(intent.userId, intent.token)
                     })
                 }
@@ -184,7 +184,7 @@ open class DashboardViewModel(
 
             is DashboardIntent.ConfirmPickup -> {
                 viewModelScope.launch {
-                    _effect.send(DashboardEffect.ShowConfirmationDialog("Confirmar recogida") {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("confirm pickup") {
                         confirmPickup(intent.userId, intent.token)
                     })
                 }
@@ -192,7 +192,7 @@ open class DashboardViewModel(
 
             is DashboardIntent.CompleteService -> {
                 viewModelScope.launch {
-                    _effect.send(DashboardEffect.ShowConfirmationDialog("Completar servicio") {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("complete the service") {
                         completeService(intent.userId, intent.token)
                     })
                 }
@@ -205,11 +205,11 @@ open class DashboardViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    errorMessage = "Usuario no autenticado"
+                    errorMessage = "Unauthenticated user"
                 )
             }
             viewModelScope.launch {
-                _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado"))
+                _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user"))
             }
             return
         }
@@ -227,10 +227,10 @@ open class DashboardViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al enviar solicitud de conexión"
+                            errorMessage = "Error sending connection request"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al enviar solicitud de conexión"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error sending connection request"))
                 } else {
                     _state.update { it.copy(isConnected = true) }
                 }
@@ -238,10 +238,10 @@ open class DashboardViewModel(
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al conectarse: ${e.message}"
+                        errorMessage = "Connection error: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al conectarse: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Connection error: ${e.message}"))
             }
         }
     }
@@ -251,11 +251,11 @@ open class DashboardViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    errorMessage = "Usuario no autenticado"
+                    errorMessage = "Unauthenticated user"
                 )
             }
             viewModelScope.launch {
-                _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado"))
+                _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user"))
             }
             return
         }
@@ -273,10 +273,10 @@ open class DashboardViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al enviar solicitud de desconexión"
+                            errorMessage = "Error sending disconnection request"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al enviar solicitud de desconexión"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error sending disconnection request"))
                 } else {
                     _state.update { it.copy(isConnected = false) }
                 }
@@ -284,18 +284,18 @@ open class DashboardViewModel(
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al desconectarse: ${e.message}"
+                        errorMessage = "Connection error: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al desconectarse: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Connection error: ${e.message}"))
             }
         }
     }
 
     private fun acceptService(serviceId: Int, userId: Int, token: String) {
         if (userId <= 0 || token.isBlank()) {
-            _state.update { it.copy(isLoading = false, errorMessage = "Usuario no autenticado") }
-            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado")) }
+            _state.update { it.copy(isLoading = false, errorMessage = "Unauthenticated user") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user")) }
             return
         }
 
@@ -313,35 +313,34 @@ open class DashboardViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al aceptar servicio"
+                            errorMessage = "Error accepting service"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al aceptar servicio"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error accepting service"))
                 }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al aceptar servicio: ${e.message}"
+                        errorMessage = "Error accepting service: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al aceptar servicio: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Error accepting service: ${e.message}"))
             }
         }
     }
 
     private fun declineService(serviceId: Int, userId: Int, token: String) {
-        // Assuming decline doesn't send a WebSocket message; clear the service
         _state.update { it.copy(userService = null, serviceStage = null, isLoading = false) }
         viewModelScope.launch {
-            _effect.send(DashboardEffect.ActionConfirmed("Servicio declinado"))
+            _effect.send(DashboardEffect.ActionConfirmed("Service declined"))
         }
     }
 
     private fun arrivedToPickup(userId: Int, token: String) {
         if (userId <= 0 || token.isBlank()) {
-            _state.update { it.copy(isLoading = false, errorMessage = "Usuario no autenticado") }
-            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado")) }
+            _state.update { it.copy(isLoading = false, errorMessage = "Unauthenticated user") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user")) }
             return
         }
 
@@ -363,27 +362,27 @@ open class DashboardViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al confirmar llegada"
+                            errorMessage = "Error confirming arrival"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al confirmar llegada"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error confirming arrival"))
                 }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al confirmar llegada: ${e.message}"
+                        errorMessage = "Error confirming arrival: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al confirmar llegada: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Error confirming arrival: ${e.message}"))
             }
         }
     }
 
     private fun confirmPickup(userId: Int, token: String) {
         if (userId <= 0 || token.isBlank()) {
-            _state.update { it.copy(isLoading = false, errorMessage = "Usuario no autenticado") }
-            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado")) }
+            _state.update { it.copy(isLoading = false, errorMessage = "Unauthenticated user") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user")) }
             return
         }
 
@@ -400,27 +399,27 @@ open class DashboardViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al confirmar recogida"
+                            errorMessage = "Error confirming pickup"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al confirmar recogida"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error confirming pickup"))
                 }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al confirmar recogida: ${e.message}"
+                        errorMessage = "Error confirming pickup: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al confirmar recogida: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Error confirming pickup: ${e.message}"))
             }
         }
     }
 
     private fun completeService(userId: Int, token: String) {
         if (userId <= 0 || token.isBlank()) {
-            _state.update { it.copy(isLoading = false, errorMessage = "Usuario no autenticado") }
-            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Usuario no autenticado")) }
+            _state.update { it.copy(isLoading = false, errorMessage = "Unauthenticated user") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user")) }
             return
         }
 
@@ -435,24 +434,24 @@ open class DashboardViewModel(
                 val success = sendMessageUseCase(request)
                 if (success) {
                     _state.update { it.copy(userService = null, serviceStage = null) }
-                    _effect.send(DashboardEffect.ActionConfirmed("Servicio completado"))
+                    _effect.send(DashboardEffect.ActionConfirmed("Service completed"))
                 } else {
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Error al completar servicio"
+                            errorMessage = "Error completing service"
                         )
                     }
-                    _effect.send(DashboardEffect.ShowErrorToast("Error al completar servicio"))
+                    _effect.send(DashboardEffect.ShowErrorToast("Error completing service"))
                 }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al completar servicio: ${e.message}"
+                        errorMessage = "Error completing service: ${e.message}"
                     )
                 }
-                _effect.send(DashboardEffect.ShowErrorToast("Error al completar servicio: ${e.message}"))
+                _effect.send(DashboardEffect.ShowErrorToast("Error completing service: ${e.message}"))
             }
         }
     }
