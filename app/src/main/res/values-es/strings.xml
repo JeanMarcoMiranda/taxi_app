@@ -26,4 +26,43 @@
     <string name="language_button">Idioma: %s</string>
     <string name="language_english">Inglés</string>
     <string name="language_spanish">Español</string>
+
+    <!-- Traducciones de nuevos recursos para DashboardScreen y DashboardViewModel -->
+    <string name="confirm_action_title">Confirmar Acción</string>
+    <string name="confirm_action_message">¿Estás seguro de que deseas %s?</string>
+    <string name="confirm_button">Confirmar</string>
+    <string name="cancel_button">Cancelar</string>
+    <string name="pending_ride">Viaje Pendiente</string>
+    <string name="going_to_pickup">Dirigiéndose a la ubicación de recogida</string>
+    <string name="confirm_pickup">Confirmar recogida</string>
+    <string name="on_service">En servicio</string>
+    <string name="unknown_service_state">Estado de servicio desconocido</string>
+    <string name="requested_by">Solicitado por: %s</string>
+    <string name="pickup_address">Dirección de recogida: %s</string>
+    <string name="accept_button">Aceptar</string>
+    <string name="decline_button">Declinar</string>
+    <string name="arrived_to_location_button">Llegó a la ubicación</string>
+    <string name="user_picked_up_button">Usuario recogido</string>
+    <string name="complete_service_button">Completar Servicio</string>
+    <string name="unauthenticated_user">Usuario no autenticado</string>
+    <string name="connected_to_server">Conectado al servidor</string>
+    <string name="disconnected_from_server">Desconectado del servidor</string>
+    <string name="connection_error">Error de conexión: %s</string>
+    <string name="user_online">Usuario en línea</string>
+    <string name="user_offline">Usuario sin conexión</string>
+    <string name="going_to_pickup_confirmed">Dirigiéndose a la ubicación de recogida</string>
+    <string name="waiting_for_user">Esperando al usuario</string>
+    <string name="service_in_progress">Servicio en progreso</string>
+    <string name="service_accepted">Servicio aceptado</string>
+    <string name="service_declined">Servicio declinado</string>
+    <string name="service_completed">Servicio completado</string>
+    <string name="connection_request_error">Error al enviar solicitud de conexión</string>
+    <string name="disconnection_request_error">Error al enviar solicitud de desconexión</string>
+    <string name="accept_service_error">Error al aceptar servicio</string>
+    <string name="confirm_arrival_error">Error al confirmar llegada</string>
+    <string name="confirm_pickup_error">Error al confirmar recogida</string>
+    <string name="complete_service_error">Error al completar servicio</string>
+    <string name="user_connection_failed">El usuario no pudo conectar o desconectar</string>
+    <string name="state_updated_successfully">Estado actualizado correctamente</string>
+    <string name="state_update_error">Error al actualizar estado</string>
 </resources>
