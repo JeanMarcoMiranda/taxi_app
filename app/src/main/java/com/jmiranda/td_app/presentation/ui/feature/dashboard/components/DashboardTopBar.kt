@@ -1,6 +1,5 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard.components
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api

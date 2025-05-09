@@ -168,7 +168,6 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         ).show()
                     }
                 },
-                onShowPickupRequest = { showBottomSheet = true }
             )
         },
         floatingActionButtonPosition = FabPosition.End

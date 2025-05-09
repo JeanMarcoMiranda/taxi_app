@@ -1,9 +1,9 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.MoreVert
@@ -19,11 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 
 @Composable
 fun DashboardFabMenu(
@@ -31,41 +32,39 @@ fun DashboardFabMenu(
     isConnected: Boolean,
     onGoOnline: () -> Unit,
     onGoOffline: () -> Unit,
-    onShowPickupRequest: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val fabOffset = remember { mutableStateOf(Offset(0f, 0f)) }
 
-    Box {
+    // Usando LocalDensity para manejar conversiones de densidad de píxeles
+    val density = LocalDensity.current
+
+    Box(contentAlignment = Alignment.BottomEnd) {
         FloatingActionButton(
-            onClick = { menuExpanded = true },
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                fabOffset.value = Offset(
-                    coordinates.size.width.toFloat(),
-                    -coordinates.size.height.toFloat()
-                )
-            }
+            onClick = { menuExpanded = !menuExpanded },
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     strokeWidth = 2.dp
                 )
             } else {
                 Icon(
                     Icons.Default.MoreVert,
-                    contentDescription = "Menu",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    contentDescription = "Menu"
                 )
             }
         }
 
+        // Configurando el DropdownMenu para que aparezca justo encima del FAB
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
-            offset = DpOffset((-fabOffset.value.x).dp / 2, (-fabOffset.value.y - 16).dp),
-            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+            // Aquí está la corrección del posicionamiento
+            offset = DpOffset(0.dp, (-15).dp),
+            properties = PopupProperties(focusable = true)
         ) {
             DropdownMenuItem(
                 text = { Text("Go Online") },
@@ -75,9 +74,14 @@ fun DashboardFabMenu(
                 },
                 enabled = !isConnected && !isLoading,
                 leadingIcon = {
-                    Icon(Icons.Default.CloudQueue, contentDescription = null)
+                    Icon(
+                        Icons.Default.CloudQueue,
+                        contentDescription = "Go Online",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             )
+
             DropdownMenuItem(
                 text = { Text("Go Offline") },
                 onClick = {
@@ -86,18 +90,11 @@ fun DashboardFabMenu(
                 },
                 enabled = isConnected && !isLoading,
                 leadingIcon = {
-                    Icon(Icons.Default.CloudOff, contentDescription = null)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("Show Pickup Request") },
-                onClick = {
-                    onShowPickupRequest()
-                    menuExpanded = false
-                },
-                enabled = isConnected && !isLoading,
-                leadingIcon = {
-                    Icon(Icons.Default.CloudQueue, contentDescription = null)
+                    Icon(
+                        Icons.Default.CloudOff,
+                        contentDescription = "Go Offline",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             )
         }
