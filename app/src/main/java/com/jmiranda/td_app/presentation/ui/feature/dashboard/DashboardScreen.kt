@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -62,12 +64,15 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
     val drawerState = LocalDrawerState.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-//    var menuExpanded by remember { mutableStateOf(false) }
-//    val fabOffset = remember { mutableStateOf(Offset(0f, 0f)) }
 
     // Bottom sheet state
     val sheetState = rememberModalBottomSheetState()
     var showBottomSheet by remember { mutableStateOf(false) }
+
+    // Confirmation dialog state
+    var showConfirmationDialog by remember { mutableStateOf(false) }
+    var confirmationAction by remember { mutableStateOf("") }
+    var onConfirmAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     // Handle Effects
     LaunchedEffect(Unit) {
@@ -78,6 +83,20 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                 }
 
                 is DashboardEffect.ShowErrorToast -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
+
+                is DashboardEffect.ShowServiceBottomSheet -> {
+                    showBottomSheet = true
+                }
+
+                is DashboardEffect.ShowConfirmationDialog -> {
+                    confirmationAction = effect.action
+                    onConfirmAction = effect.onConfirm
+                    showConfirmationDialog = true
+                }
+
+                is DashboardEffect.ActionConfirmed -> {
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -185,8 +204,32 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
             }
         }
 
+        // Confirmation Dialog
+        if (showConfirmationDialog) {
+            AlertDialog(
+                onDismissRequest = { showConfirmationDialog = false },
+                title = { Text("Confirmar Acción") },
+                text = { Text("¿Estás seguro de que deseas $confirmationAction?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onConfirmAction?.invoke()
+                            showConfirmationDialog = false
+                        }
+                    ) {
+                        Text("Confirmar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirmationDialog = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+
         // Bottom Sheet
-        if (showBottomSheet) {
+        if (showBottomSheet && state.userService != null) {
             ModalBottomSheet(
                 onDismissRequest = { showBottomSheet = false },
                 sheetState = sheetState,
@@ -198,42 +241,165 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "To Pick Up",
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-                    Text(
-                        text = "Requested by: John Doe",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Text(
-                        text = "Pickup Address: 123 Main St, City",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        Button(
-                            onClick = { /* TODO: Handle Accept */ },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        ) {
-                            Text("Aceptar")
+                    when (state.serviceStage) {
+                        "pending" -> {
+                            Text(
+                                text = "Pending Ride",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Text(
+                                text = "Requested by: ${state.userService?.payload?.clientName}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Text(
+                                text = "Pickup Address: ${state.userService?.payload?.clientPickupAddress}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 16.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Button(
+                                    onClick = {
+                                        if (currentUserId != null && authToken != null) {
+                                            viewModel.handleIntent(
+                                                DashboardIntent.AcceptService(
+                                                    state.userService?.payload?.serviceId ?: 0,
+                                                    currentUserId,
+                                                    authToken
+                                                )
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
+                                ) {
+                                    Text("Aceptar")
+                                }
+                                Button(
+                                    onClick = {
+                                        if (currentUserId != null && authToken != null) {
+                                            viewModel.handleIntent(
+                                                DashboardIntent.DeclineService(
+                                                    state.userService?.payload?.serviceId ?: 0,
+                                                    currentUserId,
+                                                    authToken
+                                                )
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(start = 8.dp)
+                                ) {
+                                    Text("Declinar")
+                                }
+                            }
                         }
-                        Button(
-                            onClick = { /* TODO: Handle Decline */ },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp)
-                        ) {
-                            Text("Declinar")
+
+                        "topickup" -> {
+                            Text(
+                                text = "Going to pick-up location",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Text(
+                                text = "Requested by: ${state.userService?.payload?.clientName}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Text(
+                                text = "Pickup Address: ${state.userService?.payload?.clientPickupAddress}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (currentUserId != null && authToken != null) {
+                                        viewModel.handleIntent(
+                                            DashboardIntent.ArrivedToPickup(
+                                                currentUserId,
+                                                authToken
+                                            )
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Arrived to location")
+                            }
+                        }
+
+                        "waiting" -> {
+                            Text(
+                                text = "Confirm pick-up",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Text(
+                                text = "Requested by: ${state.userService?.payload?.clientName}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Text(
+                                text = "Pickup Address: ${state.userService?.payload?.clientPickupAddress}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (currentUserId != null && authToken != null) {
+                                        viewModel.handleIntent(
+                                            DashboardIntent.ConfirmPickup(
+                                                currentUserId,
+                                                authToken
+                                            )
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("User Picked-up")
+                            }
+                        }
+
+                        "todropoff" -> {
+                            Text(
+                                text = "On service",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Text(
+                                text = "Requested by: ${state.userService?.payload?.clientName}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Text(
+                                text = "Destination: ${state.userService?.payload?.clientPickupAddress}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (currentUserId != null && authToken != null) {
+                                        viewModel.handleIntent(
+                                            DashboardIntent.CompleteService(
+                                                currentUserId,
+                                                authToken
+                                            )
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Complete Service")
+                            }
                         }
                     }
                 }

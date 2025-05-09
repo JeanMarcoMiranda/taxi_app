@@ -46,6 +46,25 @@ sealed class WebSocketMessage {
         )
     }
 
+    @Serializable
+    data class ServiceResponse(
+        val status: Int,
+        val data: ServiceData
+    ) : Message {
+        override val action: String = "service.response"
+
+        @Serializable
+        data class ServiceData(
+            val message: ServiceMessage
+        )
+
+        @Serializable
+        data class ServiceMessage(
+            val userId: Int,
+            val serviceId: Int
+        )
+    }
+
     // User online status (Agregar @Serializable si se deserializa)
     @Serializable
     data class UserOnlineRequest(
@@ -115,11 +134,21 @@ sealed class WebSocketMessage {
 
     @Serializable
     data class UserService(
-        val serviceId: Int,
-        val userName: String,
-        val direction: String
+        val payload: ServicePayload
     ) : Message {
-        override val action: String = "user.service"
+        override val action: String = "user.event.send.service"
+
+        @Serializable
+        data class ServicePayload(
+            val userId: Int,
+            val serviceId: Int,
+            val clientName: String,
+            val clientPhone: String,
+            val clientPickupAddress: String,
+            val clientPickupCity: String,
+            val clientPickupZip: String,
+            val clientPickupCountry: String
+        )
     }
 
     // Generic response - Modificada para manejar errores y datos genéricos

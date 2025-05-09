@@ -239,12 +239,21 @@ class WebSocketDataSource(
 
                                             _messages.emit(signInResponse)
                                         } else if (jsonMessageData.jsonObject.containsKey("message") == true) {
-                                            val connectionResponse =
-                                                json.decodeFromString<WebSocketMessage.ConnectionResponse>(
-                                                    text
-                                                )
+                                            val messageObject = jsonMessageData.jsonObject["message"]?.jsonObject
 
-                                            _messages.emit(connectionResponse)
+                                            if (messageObject != null) {
+                                                if (messageObject.containsKey("userId") && messageObject.containsKey("serviceId")) {
+                                                    val serviceResponse =
+                                                        json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
+                                                    _messages.emit(serviceResponse)
+                                                } else {
+                                                    val connectionResponse =
+                                                        json.decodeFromString<WebSocketMessage.ConnectionResponse>(text)
+                                                    _messages.emit(connectionResponse)
+                                                }
+                                            } else {
+                                                Log.w(TAG, "'message' field is not a valid object: $text")
+                                            }
                                         }
                                     } else {
                                         // Es una respuesta genérica
@@ -254,6 +263,17 @@ class WebSocketDataSource(
                                             )
                                         _messages.emit(genericResponse)
                                     }
+                                }
+                            }
+
+                            jsonObject.containsKey("payload") -> {
+                                val jsonMessageData = jsonObject["payload"]
+
+                                if (jsonMessageData != null) {
+                                    val userService =
+                                        json.decodeFromString<WebSocketMessage.UserService>(text)
+
+                                    _messages.emit(userService)
                                 }
                             }
                             // Otros tipos de mensajes según necesidad...
@@ -380,6 +400,55 @@ class WebSocketDataSource(
                 }
             }
             """.trimIndent()
+            }
+
+            is WebSocketMessage.UserToPickupRequest -> {
+                """
+            {
+                "action": "${message.action}",
+                "payload": {
+                    "userId": ${message.userId},
+                    "serviceId": ${message.serviceId},
+                    "token": "${message.token}"
+                }
+            }
+                """.trimIndent()
+            }
+
+            is WebSocketMessage.UserWaitingRequest -> {
+                """
+            {
+                "action": "${message.action}",
+                "payload": {
+                    "userId": ${message.userId},
+                    "token": "${message.token}"
+                }
+            }
+                """.trimIndent()
+            }
+
+            is WebSocketMessage.UserCallRequest -> {
+                """
+            {
+                "action": "${message.action}",
+                "payload": {
+                    "userId": ${message.userId},
+                    "token": "${message.token}"
+                }
+            }
+                """.trimIndent()
+            }
+
+            is WebSocketMessage.UserToDropOffRequest -> {
+                """
+            {
+                "action": "${message.action}",
+                "payload": {
+                    "userId": ${message.userId},
+                    "token": "${message.token}"
+                }
+            }
+                """.trimIndent()
             }
 
             else -> encodeToString(message)
