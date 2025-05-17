@@ -190,6 +190,14 @@ open class DashboardViewModel(
                 }
             }
 
+            is DashboardIntent.CallToClient -> {
+                viewModelScope.launch {
+                    _effect.send(DashboardEffect.ShowConfirmationDialog("call the user") {
+                        callToClient(intent.userId, intent.token)
+                    })
+                }
+            }
+
             is DashboardIntent.CompleteService -> {
                 viewModelScope.launch {
                     _effect.send(DashboardEffect.ShowConfirmationDialog("complete the service") {
@@ -197,6 +205,7 @@ open class DashboardViewModel(
                     })
                 }
             }
+
         }
     }
 
@@ -452,6 +461,53 @@ open class DashboardViewModel(
                     )
                 }
                 _effect.send(DashboardEffect.ShowErrorToast("Error completing service: ${e.message}"))
+            }
+        }
+    }
+
+    private fun callToClient(userId: Int, token: String) {
+        if (userId <= 0 || token.isBlank()) {
+            _state.update { it.copy(isLoading = false, errorMessage = "Unauthenticated user") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Unauthenticated user")) }
+            return
+        }
+
+        val clientPhone = _state.value.userService?.payload?.clientPhone
+        if (clientPhone.isNullOrBlank()) {
+            _state.update { it.copy(isLoading = false, errorMessage = "Client phone number not available") }
+            viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Client phone number not available")) }
+            return
+        }
+
+        _state.update { it.copy(isLoading = true, errorMessage = null) }
+
+        viewModelScope.launch {
+            try {
+                val request = WebSocketMessage.UserCallRequest(
+                    userId = userId,
+                    token = token
+                )
+                val success = sendMessageUseCase(request)
+                if (success) {
+                    _effect.send(DashboardEffect.ShowToast("Initiating call to client"))
+                    // The actual phone call is handled in the UI layer
+                } else {
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = "Error sending call request"
+                        )
+                    }
+                    _effect.send(DashboardEffect.ShowErrorToast("Error sending call request"))
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Error initiating call: ${e.message}"
+                    )
+                }
+                _effect.send(DashboardEffect.ShowErrorToast("Error initiating call: ${e.message}"))
             }
         }
     }

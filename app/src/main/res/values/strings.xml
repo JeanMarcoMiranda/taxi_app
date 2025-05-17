@@ -67,4 +67,10 @@
     <string name="user_connection_failed">User could not connect or disconnect</string>
     <string name="state_updated_successfully">State updated successfully</string>
     <string name="state_update_error">Error updating state</string>
+
+    <string name="initiating_call">Initiating call to client</string>
+    <string name="call_request_error">Error sending call request</string>
+    <string name="client_phone_unavailable">Client phone number not available</string>
+    <string name="call_initiation_error">Error initiating call</string>
+    <string name="call_client_button">Call Client</string>
 </resources>

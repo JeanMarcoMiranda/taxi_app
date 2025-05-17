@@ -64,5 +64,11 @@
     <string name="complete_service_error">Error al completar servicio</string>
     <string name="user_connection_failed">El usuario no pudo conectar o desconectar</string>
     <string name="state_updated_successfully">Estado actualizado correctamente</string>
-    <string name="state_update_error">Error al actualizar estado</string>
+    <string name="state_update_error">ErrCallToUseror al actualizar estado</string>
+
+    <string name="initiating_call">Iniciando llamada al cliente</string>
+    <string name="call_request_error">Error al enviar la solicitud de llamada</string>
+    <string name="client_phone_unavailable">Número de teléfono del cliente no disponible</string>
+    <string name="call_initiation_error">Error al iniciar la llamada</string>
+    <string name="call_client_button">Llamar al cliente</string>
 </resources>

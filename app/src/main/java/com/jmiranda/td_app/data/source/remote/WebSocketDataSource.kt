@@ -118,10 +118,10 @@ class WebSocketDataSource(
                 Log.e(TAG, "Falló la conexión WebSocket", e)
                 _connectionState.value = ConnectionState.Error("Falló la conexión: ${e.message}", e)
 
-//                if (!intentionalDisconnect.get()) {
-//                    _connectionState.value = ConnectionState.Reconnecting
-//                    reconnect()
-//                }
+                if (!intentionalDisconnect.get()) {
+                    _connectionState.value = ConnectionState.Reconnecting
+                    reconnect()
+                }
             } finally {
                 isConnecting.set(false)
             }

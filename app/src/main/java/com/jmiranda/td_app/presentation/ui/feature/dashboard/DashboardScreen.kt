@@ -1,5 +1,7 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -95,11 +97,35 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                                 "Service declined" -> R.string.service_declined
                                 "Service completed" -> R.string.service_completed
                                 "State updated successfully" -> R.string.state_updated_successfully
+                                "Initiating call to client" -> R.string.initiating_call
                                 else -> R.string.state_updated_successfully // Fallback
                             }
                         ),
                         Toast.LENGTH_SHORT
                     ).show()
+                    if (effect.message == "Initiating call to client") {
+                        val clientPhone = state.userService?.payload?.clientPhone
+                        if (!clientPhone.isNullOrBlank()) {
+                            val intent = Intent(Intent.ACTION_DIAL).apply {
+                                data = Uri.parse("tel:$clientPhone")
+                            }
+                            try {
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.call_initiation_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        } else {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.client_phone_unavailable),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
                 }
                 is DashboardEffect.ShowErrorToast -> {
                     Toast.makeText(
@@ -114,6 +140,8 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                                 "Error completing service" -> R.string.complete_service_error
                                 "User could not connect or disconnect" -> R.string.user_connection_failed
                                 "Error updating state" -> R.string.state_update_error
+                                "Error sending call request" -> R.string.call_request_error
+                                "Client phone number not available" -> R.string.client_phone_unavailable
                                 else -> R.string.error // Fallback
                             }
                         ),
@@ -313,6 +341,7 @@ private fun ServiceBottomSheet(
     ModalBottomSheet(
         onDismissRequest = {}, // Prevent dismissing
         sheetState = sheetState,
+        dragHandle = null,
         modifier = Modifier.navigationBarsPadding()
     ) {
         Column(
@@ -486,9 +515,27 @@ private fun WaitingServiceContent(
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
     ) {
         Text(stringResource(R.string.user_picked_up_button))
+    }
+
+    Button(
+        onClick = {
+            if (currentUserId != null && authToken != null) {
+                onHandleIntent(
+                    DashboardIntent.CallToClient(
+                        currentUserId,
+                        authToken
+                    )
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.call_client_button))
     }
 }
 
