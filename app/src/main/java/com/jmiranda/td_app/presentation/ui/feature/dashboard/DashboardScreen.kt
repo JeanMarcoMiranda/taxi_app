@@ -1,5 +1,8 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -15,13 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,8 +46,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmiranda.td_app.R
+import com.jmiranda.td_app.core.util.copyToClipboard
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.presentation.ui.LocalAuthToken
 import com.jmiranda.td_app.presentation.ui.LocalCurrentUser
@@ -98,6 +106,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                                 "Service completed" -> R.string.service_completed
                                 "State updated successfully" -> R.string.state_updated_successfully
                                 "Initiating call to client" -> R.string.initiating_call
+                                "Address copied to clipboard" -> R.string.address_copied
                                 else -> R.string.state_updated_successfully // Fallback
                             }
                         ),
@@ -127,6 +136,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         }
                     }
                 }
+
                 is DashboardEffect.ShowErrorToast -> {
                     Toast.makeText(
                         context,
@@ -142,20 +152,24 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                                 "Error updating state" -> R.string.state_update_error
                                 "Error sending call request" -> R.string.call_request_error
                                 "Client phone number not available" -> R.string.client_phone_unavailable
+                                "Error copying address" -> R.string.copy_address_error
                                 else -> R.string.error // Fallback
                             }
                         ),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
+
                 is DashboardEffect.ShowServiceBottomSheet -> {
                     showBottomSheet = true
                 }
+
                 is DashboardEffect.ShowConfirmationDialog -> {
                     confirmationAction = effect.action
                     onConfirmAction = effect.onConfirm
                     showConfirmationDialog = true
                 }
+
                 is DashboardEffect.ActionConfirmed -> {
                     Toast.makeText(
                         context,
@@ -186,7 +200,10 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                 Log.d(TAG, "User is connected, attempting to go offline on dispose.")
                 viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
             } else {
-                Log.d(TAG, "User is not connected or missing auth data. Not sending GoOffline intent.")
+                Log.d(
+                    TAG,
+                    "User is not connected or missing auth data. Not sending GoOffline intent."
+                )
             }
         }
     }
@@ -313,8 +330,18 @@ private fun ConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.confirm_action_title)) },
-        text = { Text(stringResource(R.string.confirm_action_message, action)) },
+        title = {
+            Text(
+                text = stringResource(R.string.confirm_action_title),
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.confirm_action_message, action),
+                style = MaterialTheme.typography.bodyLarge
+            )
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_button))
@@ -324,7 +351,8 @@ private fun ConfirmationDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel_button))
             }
-        }
+        },
+        modifier = Modifier.padding(16.dp) // Espaciado MD3
     )
 }
 
@@ -347,7 +375,7 @@ private fun ServiceBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             when (serviceStage) {
@@ -357,28 +385,33 @@ private fun ServiceBottomSheet(
                     authToken = authToken,
                     onHandleIntent = onHandleIntent
                 )
+
                 "topickup" -> ToPickupServiceContent(
                     userService = userService,
                     currentUserId = currentUserId,
                     authToken = authToken,
                     onHandleIntent = onHandleIntent
                 )
+
                 "waiting" -> WaitingServiceContent(
                     userService = userService,
                     currentUserId = currentUserId,
                     authToken = authToken,
                     onHandleIntent = onHandleIntent
                 )
+
                 "todropoff" -> ToDropoffServiceContent(
                     userService = userService,
                     currentUserId = currentUserId,
                     authToken = authToken,
                     onHandleIntent = onHandleIntent
                 )
+
                 else -> {
                     Text(
                         text = stringResource(R.string.unknown_service_state),
                         style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                 }
@@ -397,6 +430,7 @@ private fun PendingServiceContent(
     Text(
         text = stringResource(R.string.pending_ride),
         style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
@@ -409,7 +443,7 @@ private fun PendingServiceContent(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Button(
             onClick = {
@@ -423,14 +457,12 @@ private fun PendingServiceContent(
                     )
                 }
             },
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp)
+            modifier = Modifier.weight(1f)
         ) {
             Text(stringResource(R.string.accept_button))
         }
 
-        Button(
+        OutlinedButton(
             onClick = {
                 if (currentUserId != null && authToken != null) {
                     onHandleIntent(
@@ -442,9 +474,7 @@ private fun PendingServiceContent(
                     )
                 }
             },
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp)
+            modifier = Modifier.weight(1f)
         ) {
             Text(stringResource(R.string.decline_button))
         }
@@ -458,9 +488,11 @@ private fun ToPickupServiceContent(
     authToken: String?,
     onHandleIntent: (DashboardIntent) -> Unit
 ) {
+    val context = LocalContext.current
     Text(
         text = stringResource(R.string.going_to_pickup),
         style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
@@ -480,9 +512,31 @@ private fun ToPickupServiceContent(
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
     ) {
         Text(stringResource(R.string.arrived_to_location_button))
+    }
+
+    OutlinedButton(
+        onClick = {
+            onHandleIntent(
+                DashboardIntent.CopyDirectionToClipboard(
+                    context = context,
+                    direction = userService.payload.clientPickupAddress
+                )
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth(),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.ContentCopy,
+            contentDescription = stringResource(R.string.copy_address_button),
+            modifier = Modifier.padding(end = 8.dp)
+        )
+        Text(stringResource(R.string.copy_address_button))
     }
 }
 
@@ -496,6 +550,7 @@ private fun WaitingServiceContent(
     Text(
         text = stringResource(R.string.confirm_pickup),
         style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
@@ -533,7 +588,9 @@ private fun WaitingServiceContent(
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
     ) {
         Text(stringResource(R.string.call_client_button))
     }
@@ -549,6 +606,7 @@ private fun ToDropoffServiceContent(
     Text(
         text = stringResource(R.string.on_service),
         style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
@@ -568,7 +626,9 @@ private fun ToDropoffServiceContent(
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
     ) {
         Text(stringResource(R.string.complete_service_button))
     }

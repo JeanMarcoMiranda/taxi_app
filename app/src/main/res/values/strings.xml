@@ -73,4 +73,8 @@
     <string name="client_phone_unavailable">Client phone number not available</string>
     <string name="call_initiation_error">Error initiating call</string>
     <string name="call_client_button">Call Client</string>
+
+    <string name="copy_address_button">Copy address</string>
+    <string name="address_copied">Address copied to clipboard</string>
+    <string name="copy_address_error">Error copying address</string>
 </resources>

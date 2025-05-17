@@ -71,4 +71,8 @@
     <string name="client_phone_unavailable">Número de teléfono del cliente no disponible</string>
     <string name="call_initiation_error">Error al iniciar la llamada</string>
     <string name="call_client_button">Llamar al cliente</string>
+
+    <string name="copy_address_button">Copiar dirección</string>
+    <string name="address_copied">Dirección copiada al portapapeles</string>
+    <string name="copy_address_error">Error al copiar la dirección</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jmiranda.td_app.core.util.copyToClipboard
 import com.jmiranda.td_app.domain.model.ConnectionState
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
@@ -206,6 +208,7 @@ open class DashboardViewModel(
                 }
             }
 
+            is DashboardIntent.CopyDirectionToClipboard -> copyDirectionToClipboard(intent.context, intent.direction)
         }
     }
 
@@ -361,13 +364,8 @@ open class DashboardViewModel(
                     userId = userId,
                     token = token
                 )
-                val callRequest = WebSocketMessage.UserCallRequest(
-                    userId = userId,
-                    token = token
-                )
                 val success1 = sendMessageUseCase(waitingRequest)
-                val success2 = sendMessageUseCase(callRequest)
-                if (!success1 || !success2) {
+                if (!success1) {
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -508,6 +506,17 @@ open class DashboardViewModel(
                     )
                 }
                 _effect.send(DashboardEffect.ShowErrorToast("Error initiating call: ${e.message}"))
+            }
+        }
+    }
+
+    private fun copyDirectionToClipboard(context: Context, direction: String) {
+        viewModelScope.launch {
+            val success = copyToClipboard(context, direction)
+            if (success) {
+                _effect.send(DashboardEffect.ShowToast("Address copied to clipboard"))
+            } else {
+                _effect.send(DashboardEffect.ShowErrorToast("Error copying address"))
             }
         }
     }
