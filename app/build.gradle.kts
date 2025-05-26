@@ -115,6 +115,9 @@ dependencies {
 
     // Mockk
     implementation(libs.mockk)
+
+    // jwt
+    implementation(libs.jwt)
 }
 
 protobuf {

@@ -10,6 +10,7 @@ class TokenRepositoryImpl(
 ) : TokenRepository {
     override val authToken: Flow<String?> = tokenDataSource.getAuthToken()
     override val isLoggedIn: Flow<Boolean> = tokenDataSource.getAuthToken().map { it != null }
+    override val isTokenValid: Flow<Boolean> = tokenDataSource.isTokenValidFlow
 
     override suspend fun saveToken(token: String) {
         tokenDataSource.saveToken(token)

@@ -6,10 +6,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.jsonwebtoken.Claims
+import io.jsonwebtoken.Jws
+import io.jsonwebtoken.Jwts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Date
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_prefs")
+private val Context.tokenDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_prefs")
 
 class TokenLocalDataSource(private val context: Context) {
     companion object {
@@ -17,7 +21,7 @@ class TokenLocalDataSource(private val context: Context) {
         private val TOKEN_KEY = stringPreferencesKey(TOKEN_KEY_NAME)
     }
 
-    private val tokenFlow: Flow<String?> = context.dataStore.data
+    private val tokenFlow: Flow<String?> = context.tokenDataStore.data
         .map { preferences ->
             preferences[TOKEN_KEY]
         }
@@ -31,7 +35,7 @@ class TokenLocalDataSource(private val context: Context) {
      * Guarda el token de autenticación
      */
     suspend fun saveToken(token: String) {
-        context.dataStore.edit { preferences ->
+        context.tokenDataStore.edit { preferences ->
             preferences[TOKEN_KEY] = token
         }
     }
@@ -40,10 +44,37 @@ class TokenLocalDataSource(private val context: Context) {
      * Elimina el token de autenticación
      */
     suspend fun clearAuthToken() {
-        context.dataStore.edit { preferences ->
+        context.tokenDataStore.edit { preferences ->
             preferences.remove(TOKEN_KEY)
         }
     }
+
+    /**
+     * Valida si el token es vigente
+     * @return true si el token existe y no ha expirado, false en caso contrario
+     */
+    private fun isTokenValid(token: String?): Boolean {
+        if (token.isNullOrEmpty()) return false
+        return try {
+            // Decodificar el token sin verificar la firma (para validación local)
+            val jws: Jws<Claims> = Jwts.parser()
+                .build()
+                .parseSignedClaims(token)
+            val expiration: Date? = jws.payload.expiration
+            expiration?.after(Date()) ?: false
+        } catch (e: Exception) {
+            // Maneja errores como token malformado o inválido
+            false
+        }
+    }
+
+    /**
+     * Flujo que indica si el token es válido
+     */
+    val isTokenValidFlow: Flow<Boolean> = tokenFlow
+        .map { token ->
+            isTokenValid(token)
+        }
 }
 
 class DataStoreException(message: String, cause: Throwable? = null) : Exception(message, cause)

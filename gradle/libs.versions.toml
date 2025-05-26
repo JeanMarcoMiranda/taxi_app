@@ -22,6 +22,7 @@ protobufPlugin = "0.9.5"
 play-services-location = "21.3.0"
 accompanist = "0.37.3"
 mockk = "1.14.2"
+jwt = "0.12.6"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -74,6 +75,8 @@ accompanist-permissions = { module = "com.google.accompanist:accompanist-permiss
 # Mockk
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
+# Jwt
+jwt = { module = "io.jsonwebtoken:jjwt", version.ref = "jwt"}
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

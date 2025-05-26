@@ -3,6 +3,7 @@ package com.jmiranda.td_app.core.di
 import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetIsTokenValidUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.SaveLocalTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
@@ -30,5 +31,6 @@ val domainModule = module {
     single { GetCurrentUserUseCase(userDataRepository = get()) }
     factory { SaveLocalTokenUseCase(tokenRepository = get()) }
     single { GetIsLoggedInUseCase(tokenRepository = get()) }
+    single { GetIsTokenValidUseCase(tokenRepository = get()) }
     single { GetAuthTokenUseCase(tokenRepository = get()) }
 }

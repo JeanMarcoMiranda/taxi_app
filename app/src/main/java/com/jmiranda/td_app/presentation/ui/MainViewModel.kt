@@ -3,11 +3,13 @@ package com.jmiranda.td_app.presentation.ui
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetIsTokenValidUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -27,6 +30,7 @@ import kotlin.math.abs
 class MainViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val getIsLoggedInUseCase: GetIsLoggedInUseCase,
+    private val getIsTokenValidUseCase: GetIsTokenValidUseCase,
     private val getAuthTokenUseCase: GetAuthTokenUseCase,
     private val logoutUseCase: LogoutUserUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
@@ -57,6 +61,7 @@ class MainViewModel(
             initialValue = false
         )
 
+
     val authToken: StateFlow<String?> = getAuthTokenUseCase()
         .stateIn(
             scope = viewModelScope,
@@ -64,9 +69,17 @@ class MainViewModel(
             initialValue = null
         )
 
+    val isValidToken: StateFlow<Boolean> = getIsTokenValidUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = false
+        )
+
     init {
         // Observamos el usuario para verificar su estado
         observeUser()
+        checkTokenValidity()
     }
 
     private fun observeUser() {
@@ -82,6 +95,16 @@ class MainViewModel(
                     processIntent(MainIntent.StartLocationUpdates)
                 } else if (user?.presence_status == "offline") {
                     processIntent(MainIntent.StopLocationUpdates)
+                }
+            }
+        }
+    }
+
+    private fun checkTokenValidity() {
+        viewModelScope.launch {
+            isValidToken.collect { isValid ->
+                if(!isValid) {
+                   logoutUseCase()
                 }
             }
         }
