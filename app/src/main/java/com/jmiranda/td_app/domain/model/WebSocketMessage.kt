@@ -80,8 +80,12 @@ sealed class WebSocketMessage {
 
         @Serializable
         data class ServiceHistoryMessage(
-            val userId: Int,
-            val serviceId: Int
+            val service_number: String,
+            val id_service: Int,
+            val taxi_number: String,
+            val service_date: String,
+            val service_time: String,
+            val service_status: String
         )
     }
 

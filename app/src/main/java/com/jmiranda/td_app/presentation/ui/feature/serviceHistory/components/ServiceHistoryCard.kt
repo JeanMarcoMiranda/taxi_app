@@ -10,46 +10,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceHistoryItem
-import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceStatus
+import com.jmiranda.td_app.domain.model.WebSocketMessage
 
-data class ServiceHistoryItem(
-    val serviceNumber: String,
-    val idService: Int,
-    val taxiNumber: String,
-    val serviceDate: String,
-    val serviceTime: String,
-    val serviceStatus: ServiceStatus
-)
+enum class ServiceStatus(val displayName: String, val color: Color, val icon: ImageVector) {
+    ACTIVE("Activo", Color(0xFF4CAF50), Icons.Default.PlayArrow),
+    DONE("Completado", Color(0xFF2196F3), Icons.Default.CheckCircle),
+    CANCELED("Cancelado", Color(0xFFF44336), Icons.Default.Cancel),
+    PENDING("Pendiente", Color(0xFFFF9800), Icons.Default.Schedule);
+
+    companion object {
+        // Función para mapear la cadena de estado del backend a nuestro enum
+        fun fromString(statusString: String): ServiceStatus {
+            return entries.firstOrNull { it.name.equals(statusString, ignoreCase = true) }
+                ?: PENDING // Valor predeterminado si no se encuentra el estado
+        }
+    }
+}
 
 @Composable
 fun ServiceHistoryCard(
-    service: ServiceHistoryItem,
+    service: WebSocketMessage.ServiceHistoryResponse.ServiceHistoryMessage,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val statusColor by remember(service.serviceStatus) {
-        derivedStateOf {
-            when (service.serviceStatus) {
-                ServiceStatus.ACTIVE -> Color(0xFF4CAF50)
-                ServiceStatus.COMPLETED -> Color(0xFF2196F3)
-                ServiceStatus.CANCELLED -> Color(0xFFF44336)
-                ServiceStatus.PENDING -> Color(0xFFFF9800)
-            }
-        }
-    }
-
-    val statusIcon by remember(service.serviceStatus) {
-        derivedStateOf {
-            when (service.serviceStatus) {
-                ServiceStatus.ACTIVE -> Icons.Default.PlayArrow
-                ServiceStatus.COMPLETED -> Icons.Default.CheckCircle
-                ServiceStatus.CANCELLED -> Icons.Default.Cancel
-                ServiceStatus.PENDING -> Icons.Default.Schedule
-            }
-        }
+    // Mapea la cadena de estado del servicio a tu enum ServiceStatus
+    val serviceStatusEnum = remember(service.service_status) {
+        ServiceStatus.fromString(service.service_status)
     }
 
     Card(
@@ -76,16 +65,16 @@ fun ServiceHistoryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Servicio ${service.serviceNumber}",
+                    text = "Servicio ${service.service_number}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 ServiceStatusChip(
-                    status = service.serviceStatus,
-                    color = statusColor,
-                    icon = statusIcon
+                    status = serviceStatusEnum,
+                    color = serviceStatusEnum.color,
+                    icon = serviceStatusEnum.icon
                 )
             }
 
@@ -99,14 +88,14 @@ fun ServiceHistoryCard(
                 ServiceDetailItem(
                     icon = Icons.Default.LocalTaxi,
                     label = "Taxi",
-                    value = service.taxiNumber,
+                    value = service.taxi_number,
                     modifier = Modifier.weight(1f)
                 )
 
                 ServiceDetailItem(
                     icon = Icons.Default.CalendarToday,
                     label = "Fecha",
-                    value = service.serviceDate,
+                    value = service.service_date,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -116,7 +105,7 @@ fun ServiceHistoryCard(
             ServiceDetailItem(
                 icon = Icons.Default.AccessTime,
                 label = "Hora",
-                value = service.serviceTime,
+                value = service.service_time,
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -4,6 +4,7 @@ import com.jmiranda.td_app.presentation.ui.MainViewModel
 import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardViewModel
 import com.jmiranda.td_app.presentation.ui.feature.login.LoginViewModel
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingViewModel
+import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceHistoryViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -47,6 +48,15 @@ val presentationModule = module {
             isConnectedUseCase = get(),
             sendMessageUseCase = get(),
             getIsTokenValidUseCase = get()
+        )
+    }
+
+    viewModel {
+        ServiceHistoryViewModel(
+            observeConnectionStateUseCase = get(),
+            observeMessagesUseCase = get(),
+            isConnectedUseCase = get(),
+            sendMessageUseCase = get()
         )
     }
 }

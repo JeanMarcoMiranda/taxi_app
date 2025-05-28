@@ -10,16 +10,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-enum class ServiceStatus(val displayName: String) {
-    ACTIVE("Activo"),
-    COMPLETED("Completado"),
-    CANCELLED("Cancelado"),
-    PENDING("Pendiente")
-}
 
 @Composable
 fun ServiceStatusChip(
-    status: com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceStatus,
+    status: ServiceStatus,
     color: Color,
     icon: ImageVector,
     modifier: Modifier = Modifier

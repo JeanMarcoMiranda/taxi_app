@@ -15,7 +15,6 @@ import com.jmiranda.td_app.presentation.ui.feature.login.LoginScreen
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingScreen
 import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardScreen
 import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceHistoryScreen
-import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.getSampleServices
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
@@ -50,9 +49,7 @@ fun AppNavHost(navController: NavHostController) {
 
         // History Screen
         composable<History> {
-            ServiceHistoryScreen(
-                services = getSampleServices()
-            )
+            ServiceHistoryScreen()
         }
     }
 }

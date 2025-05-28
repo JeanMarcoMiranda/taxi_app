@@ -407,6 +407,15 @@ class WebSocketDataSource(
                 )
             )
 
+
+            is WebSocketMessage.ServiceHistoryRequest -> buildJsonString(
+                "action" to message.action,
+                "payload" to mapOf(
+                    "userId" to message.userId,
+                    "token" to message.token
+                )
+            )
+
             else -> encodeToString(message)
         }
     }
