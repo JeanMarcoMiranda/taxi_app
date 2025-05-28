@@ -65,6 +65,26 @@ sealed class WebSocketMessage {
         )
     }
 
+
+    @Serializable
+    data class ServiceHistoryResponse(
+        val status: Int,
+        val data: ServiceData
+    ) : Message {
+        override val action: String = "user.history.response"
+
+        @Serializable
+        data class ServiceData(
+            val message: List<ServiceHistoryMessage>
+        )
+
+        @Serializable
+        data class ServiceHistoryMessage(
+            val userId: Int,
+            val serviceId: Int
+        )
+    }
+
     // User online status (Agregar @Serializable si se deserializa)
     @Serializable
     data class UserOnlineRequest(
@@ -86,6 +106,15 @@ sealed class WebSocketMessage {
     @Serializable
     object PingRequest : Message {
         override val action: String = "ping"
+    }
+
+    // Service History
+    @Serializable
+    data class ServiceHistoryRequest(
+        val userId: Int,
+        val token: String
+    ): Message {
+        override val action: String = "user.history"
     }
 
     // Location update (Agregar @Serializable si se deserializa)

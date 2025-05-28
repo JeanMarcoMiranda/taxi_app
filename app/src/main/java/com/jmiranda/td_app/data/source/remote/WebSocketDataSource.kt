@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json.Default.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 import kotlin.math.pow
@@ -232,8 +233,13 @@ class WebSocketDataSource(
                                 _messages.emit(signInResponse)
                             }
                             jsonMessageData.jsonObject.containsKey("message") -> {
-                                val messageObject = jsonMessageData.jsonObject["message"]?.jsonObject
-                                if (messageObject != null) {
+                                val messageElement = jsonMessageData.jsonObject["message"]
+                                if (messageElement?.jsonArray != null) {
+                                    // Handle ServiceHistoryResponse (array of service history entries)
+                                    val serviceHistoryResponse = json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(text)
+                                    _messages.emit(serviceHistoryResponse)
+                                } else if (messageElement?.jsonObject != null) {
+                                    val messageObject = messageElement.jsonObject
                                     if (messageObject.containsKey("userId") && messageObject.containsKey("serviceId")) {
                                         val serviceResponse = json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
                                         _messages.emit(serviceResponse)
@@ -242,7 +248,7 @@ class WebSocketDataSource(
                                         _messages.emit(connectionResponse)
                                     }
                                 } else {
-                                    Log.w(TAG, "Campo 'message' no es un objeto válido: $text")
+                                    Log.w(TAG, "Campo 'message' no es un objeto ni un arreglo válido: $text")
                                 }
                             }
                             else -> {
