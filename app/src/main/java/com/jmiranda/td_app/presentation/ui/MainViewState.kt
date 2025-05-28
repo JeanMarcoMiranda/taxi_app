@@ -12,5 +12,6 @@ data class MainViewState(
     val lastKnownLatitude: Double? = null,
     val lastKnownLongitude: Double? = null,
     val locationUpdateTimestamp: Long = 0,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val previousPresenceStatus: String? = null // New field to track previous status
 )

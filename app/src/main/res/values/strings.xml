@@ -21,7 +21,7 @@
     <string name="error">Error</string>
     <string name="error_message">Failed to connect: try again</string>
     <string name="dashboard">Dashboard</string>
-    <string name="history">History</string>
+    <string name="history">Service History</string>
     <string name="logout">Logout</string>
     <string name="language_button">Language: %s</string>
     <string name="language_english">English</string>

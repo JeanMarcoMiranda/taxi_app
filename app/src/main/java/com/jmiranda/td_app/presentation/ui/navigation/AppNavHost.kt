@@ -14,6 +14,7 @@ import com.jmiranda.td_app.presentation.ui.LocalIsLoggedIn
 import com.jmiranda.td_app.presentation.ui.feature.login.LoginScreen
 import com.jmiranda.td_app.presentation.ui.feature.onboarding.OnboardingScreen
 import com.jmiranda.td_app.presentation.ui.feature.dashboard.DashboardScreen
+import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceHistoryScreen
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
@@ -48,15 +49,7 @@ fun AppNavHost(navController: NavHostController) {
 
         // History Screen
         composable<History> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "History",
-                    fontSize = 24.sp
-                )
-            }
+            ServiceHistoryScreen()
         }
     }
 }
