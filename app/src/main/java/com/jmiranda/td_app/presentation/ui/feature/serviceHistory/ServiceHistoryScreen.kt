@@ -77,6 +77,16 @@ fun ServiceHistoryScreen(
                             if (isClosed) open() else close()
                         }
                     }
+                },
+                onRefreshClick = {
+                    if(userId != null && token != null) {
+                        viewModel.handleIntent(
+                            ServiceHistoryIntent.RefreshServiceHistory(
+                                userId = userId,
+                                token = token
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -90,7 +100,7 @@ fun ServiceHistoryScreen(
             val isLoading = state.isLoading
 
             when {
-                isLoading && services.isNullOrEmpty() -> {
+                isLoading -> {
                     LoadingState(
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -134,37 +144,6 @@ fun ServiceHistoryScreen(
                                     onClick = { onServiceClick?.invoke(service) },
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                            }
-                        }
-
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        if(userId != null && token != null) {
-                                            viewModel.handleIntent(
-                                                ServiceHistoryIntent.RefreshServiceHistory(
-                                                    userId = userId,
-                                                    token = token
-                                                )
-                                            )
-                                        }
-                                    },
-                                    enabled = !isLoading
-                                ) {
-                                    if (isLoading) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                    }
-                                    Text("Actualizar")
-                                }
                             }
                         }
                     }
