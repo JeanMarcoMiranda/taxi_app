@@ -219,184 +219,97 @@ class WebSocketDataSource(
     /**
      * Analiza y emite el mensaje recibido
      */
-//    private suspend fun parseAndEmitMessage(text: String) {
-//        val jsonObject = json.parseToJsonElement(text).jsonObject
-//
-//        when {
-//            // Si tiene un campo status, es una respuesta
-//            jsonObject.containsKey("status") -> {
-//                val status = jsonObject["status"]?.jsonPrimitive?.int
-//                if (status != null) {
-//                    val jsonMessageData = jsonObject["data"]
-//                    if (jsonMessageData != null) {
-//                        when {
-//                            jsonMessageData.jsonObject.containsKey("token") -> {
-//                                val signInResponse = json.decodeFromString<WebSocketMessage.SignInResponse>(text)
-//                                _messages.emit(signInResponse)
-//                            }
-//                            jsonMessageData.jsonObject.containsKey("message") -> {
-//                                val messageElement = jsonMessageData.jsonObject["message"]
-//                                Log.e(TAG, "messageElemente: ${messageElement}")
-//                                Log.e(TAG, "messageElemente: ${messageElement?.jsonArray}")
-//                                Log.e(TAG, "messageElemente: ${messageElement?.jsonObject}")
-//                                when {
-//                                    messageElement?.jsonArray != null -> {
-//                                        Log.e(TAG, "JSON ARRAY")
-//                                        // Handle ServiceHistoryResponse (array of service history entries)
-//                                        try {
-//                                            val serviceHistoryResponse = json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(text)
-//                                            _messages.emit(serviceHistoryResponse)
-//                                        } catch (e: Exception) {
-//                                            Log.e(TAG, "Error deserializing ServiceHistoryResponse: $text", e)
-//                                        }
-//                                    }
-//                                    messageElement?.jsonObject != null -> {
-//                                        Log.e(TAG, "JSON Object")
-//
-//                                        val messageObject = messageElement.jsonObject
-//                                        when {
-//                                            messageObject.containsKey("userId") && messageObject.containsKey("serviceId") -> {
-//                                                try {
-//                                                    val serviceResponse = json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
-//                                                    _messages.emit(serviceResponse)
-//                                                } catch (e: Exception) {
-//                                                    Log.e(TAG, "Error deserializing ServiceResponse: $text", e)
-//                                                }
-//                                            }
-//                                            messageObject.containsKey("id") && messageObject.containsKey("name") -> {
-//                                                try {
-//                                                    val connectionResponse = json.decodeFromString<WebSocketMessage.ConnectionResponse>(text)
-//                                                    _messages.emit(connectionResponse)
-//                                                } catch (e: Exception) {
-//                                                    Log.e(TAG, "Error deserializing ConnectionResponse: $text", e)
-//                                                }
-//                                            }
-//                                            else -> {
-//                                                Log.w(TAG, "Formato de 'message' no reconocido como objeto: $text, messageElement: $messageElement")
-//                                            }
-//                                        }
-//                                    }
-//                                    else -> {
-//                                        Log.w(TAG, "Campo 'message' no es un objeto ni un arreglo válido: $text, messageElement: $messageElement")
-//                                    }
-//                                }
-//                            }
-//                            else -> {
-//                                try {
-//                                    val genericResponse = json.decodeFromString<WebSocketMessage.GenericResponse>(text)
-//                                    _messages.emit(genericResponse)
-//                                } catch (e: Exception) {
-//                                    Log.e(TAG, "Error deserializing GenericResponse: $text", e)
-//                                }
-//                            }
-//                        }
-//                    } else {
-//                        try {
-//                            val genericResponse = json.decodeFromString<WebSocketMessage.GenericResponse>(text)
-//                            _messages.emit(genericResponse)
-//                        } catch (e: Exception) {
-//                            Log.e(TAG, "Error deserializing GenericResponse: $text", e)
-//                        }
-//                    }
-//                }
-//            }
-//            jsonObject.containsKey("payload") -> {
-//                val jsonMessageData = jsonObject["payload"]
-//                if (jsonMessageData != null) {
-//                    try {
-//                        val userService = json.decodeFromString<WebSocketMessage.UserService>(text)
-//                        _messages.emit(userService)
-//                    } catch (e: Exception) {
-//                        Log.e(TAG, "Error deserializing UserService: $text", e)
-//                    }
-//                }
-//            }
-//            else -> {
-//                Log.d(TAG, "Formato de mensaje no manejado: $text")
-//            }
-//        }
-//    }
-
-
-
     private suspend fun parseAndEmitMessage(text: String) {
         val jsonObject = json.parseToJsonElement(text).jsonObject
-
         when {
             // Si tiene un campo status, es una respuesta
             jsonObject.containsKey("status") -> {
                 val status = jsonObject["status"]?.jsonPrimitive?.int
                 if (status != null) {
-                    val jsonMessageData = jsonObject["data"]
-                    if (jsonMessageData != null) {
-                        when {
-                            // Caso específico para SignInResponse (contiene token)
-                            jsonMessageData.jsonObject.containsKey("token") -> {
-                                val signInResponse = json.decodeFromString<WebSocketMessage.SignInResponse>(text)
-                                _messages.emit(signInResponse)
-                            }
-
-                            // Casos que contienen "message"
-                            jsonMessageData.jsonObject.containsKey("message") -> {
-                                val messageElement = jsonMessageData.jsonObject["message"]
-
+                    when {
+                        status == 200 -> {
+                            val jsonMessageData = jsonObject["data"]
+                            if (jsonMessageData != null) {
                                 when {
-                                    // Si message es un array, es ServiceHistoryResponse
-                                    messageElement is JsonArray -> {
-                                        try {
-                                            val serviceHistoryResponse = json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(text)
-                                            _messages.emit(serviceHistoryResponse)
-                                        } catch (e: Exception) {
-                                            Log.e(TAG, "Error al parsear ServiceHistoryResponse: ${e.message}")
-                                            handleGenericResponse(text)
-                                        }
+                                    // Caso específico para SignInResponse (contiene token)
+                                    jsonMessageData.jsonObject.containsKey("token") -> {
+                                        val signInResponse = json.decodeFromString<WebSocketMessage.SignInResponse>(text)
+                                        _messages.emit(signInResponse)
                                     }
 
-                                    // Si message es un objeto
-                                    messageElement is JsonObject -> {
-                                        val messageObject = messageElement
+                                    // Casos que contienen "message"
+                                    jsonMessageData.jsonObject.containsKey("message") -> {
+                                        val messageElement = jsonMessageData.jsonObject["message"]
 
                                         when {
-                                            // Si contiene userId y serviceId, es ServiceResponse
-                                            messageObject.containsKey("userId") && messageObject.containsKey("serviceId") -> {
+                                            // Si message es un array, es ServiceHistoryResponse
+                                            messageElement is JsonArray -> {
                                                 try {
-                                                    val serviceResponse = json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
-                                                    _messages.emit(serviceResponse)
+                                                    val serviceHistoryResponse = json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(text)
+                                                    _messages.emit(serviceHistoryResponse)
                                                 } catch (e: Exception) {
-                                                    Log.e(TAG, "Error al parsear ServiceResponse: ${e.message}")
+                                                    Log.e(TAG, "Error al parsear ServiceHistoryResponse: ${e.message}")
                                                     handleGenericResponse(text)
                                                 }
                                             }
 
-                                            // Si no, probablemente es ConnectionResponse (con objeto User)
-                                            else -> {
-                                                try {
-                                                    val connectionResponse = json.decodeFromString<WebSocketMessage.ConnectionResponse>(text)
-                                                    _messages.emit(connectionResponse)
-                                                } catch (e: Exception) {
-                                                    Log.e(TAG, "Error al parsear ConnectionResponse: ${e.message}")
-                                                    handleGenericResponse(text)
+                                            // Si message es un objeto
+                                            messageElement is JsonObject -> {
+                                                val messageObject = messageElement
+
+                                                when {
+                                                    // Si contiene userId y serviceId, es ServiceResponse
+                                                    messageObject.containsKey("userId") && messageObject.containsKey("serviceId") -> {
+                                                        try {
+                                                            val serviceResponse = json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
+                                                            _messages.emit(serviceResponse)
+                                                        } catch (e: Exception) {
+                                                            Log.e(TAG, "Error al parsear ServiceResponse: ${e.message}")
+                                                            handleGenericResponse(text)
+                                                        }
+                                                    }
+
+                                                    // Si no, probablemente es ConnectionResponse (con objeto User)
+                                                    else -> {
+                                                        try {
+                                                            val connectionResponse = json.decodeFromString<WebSocketMessage.ConnectionResponse>(text)
+                                                            _messages.emit(connectionResponse)
+                                                        } catch (e: Exception) {
+                                                            Log.e(TAG, "Error al parsear ConnectionResponse: ${e.message}")
+                                                            handleGenericResponse(text)
+                                                        }
+                                                    }
                                                 }
+                                            }
+
+                                            // Si message no es ni array ni objeto válido
+                                            else -> {
+                                                Log.w(TAG, "Campo 'message' tiene formato inesperado: $text")
+                                                handleGenericResponse(text)
                                             }
                                         }
                                     }
 
-                                    // Si message no es ni array ni objeto válido
+                                    // Cualquier otra respuesta con data pero sin token ni message
                                     else -> {
-                                        Log.w(TAG, "Campo 'message' tiene formato inesperado: $text")
                                         handleGenericResponse(text)
                                     }
                                 }
-                            }
-
-                            // Cualquier otra respuesta con data pero sin token ni message
-                            else -> {
+                            } else {
+                                // No hay campo data, usar respuesta genérica
                                 handleGenericResponse(text)
                             }
                         }
-                    } else {
-                        // No hay campo data, usar respuesta genérica
-                        handleGenericResponse(text)
+
+                        status == 401 -> {
+                            try {
+                                val invalidCredentialsResponse = json.decodeFromString<WebSocketMessage.InvalidCredentialsResponse>(text)
+                                _messages.emit(invalidCredentialsResponse)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error al parsear InvalidCredentialsResponse: ${e.message}")
+                                handleGenericResponse(text)
+                            }
+                        }
                     }
                 }
             }
@@ -422,7 +335,6 @@ class WebSocketDataSource(
             }
         }
     }
-
 
     private suspend fun handleGenericResponse(text: String) {
         try {

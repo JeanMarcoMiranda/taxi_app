@@ -193,20 +193,20 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
     }
 
     // Handle lifecycle
-    DisposableEffect(Unit) {
-        onDispose {
-            Log.d(TAG, "DashboardScreen is being disposed. Checking state...")
-            if (state.isConnected && currentUserId != null && authToken != null) {
-                Log.d(TAG, "User is connected, attempting to go offline on dispose.")
-                viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
-            } else {
-                Log.d(
-                    TAG,
-                    "User is not connected or missing auth data. Not sending GoOffline intent."
-                )
-            }
-        }
-    }
+//    DisposableEffect(Unit) {
+//        onDispose {
+//            Log.d(TAG, "DashboardScreen is being disposed. Checking state...")
+//            if (state.isConnected && currentUserId != null && authToken != null) {
+//                Log.d(TAG, "User is connected, attempting to go offline on dispose.")
+//                viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
+//            } else {
+//                Log.d(
+//                    TAG,
+//                    "User is not connected or missing auth data. Not sending GoOffline intent."
+//                )
+//            }
+//        }
+//    }
 
     Scaffold(
         topBar = {

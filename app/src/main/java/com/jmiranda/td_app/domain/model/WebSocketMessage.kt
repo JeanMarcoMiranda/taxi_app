@@ -65,6 +65,13 @@ sealed class WebSocketMessage {
         )
     }
 
+    @Serializable
+    data class InvalidCredentialsResponse(
+        val error: String
+    ): Message {
+       override val action: String = "connection_error"
+    }
+
 
     @Serializable
     data class ServiceHistoryResponse(

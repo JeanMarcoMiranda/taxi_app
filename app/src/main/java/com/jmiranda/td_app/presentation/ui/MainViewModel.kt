@@ -73,7 +73,6 @@ class MainViewModel(
 
     init {
         observeUser()
-        checkTokenValidity()
     }
 
     private fun observeUser() {
