@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.core.util.copyToClipboard
 import com.jmiranda.td_app.domain.model.ConnectionState
+import com.jmiranda.td_app.domain.model.User
 import com.jmiranda.td_app.domain.model.WebSocketMessage
+import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
@@ -16,9 +18,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,7 +32,8 @@ open class DashboardViewModel(
     private val isConnectedUseCase: IsConnectedUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
     private val saveLocalUser: SaveLocalUserUseCase,
-    private val logoutUseCase: LogoutUserUseCase
+    private val logoutUseCase: LogoutUserUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState())
     open val state: StateFlow<DashboardState> = _state.asStateFlow()
@@ -38,10 +43,37 @@ open class DashboardViewModel(
 
     private var connectionJob: Job? = null
     private var messageObserverJob: Job? = null
+    private var userObserverJob: Job? = null
+
+    val currentUser: StateFlow<User?> = getCurrentUserUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = null
+        )
 
     init {
+        setupUserObserver()
         setupConnectionObserver()
         setupMessageObserver()
+    }
+
+    private fun setupUserObserver() {
+        userObserverJob?.cancel()
+        userObserverJob = viewModelScope.launch {
+            currentUser.collect { user ->
+                _state.update { state ->
+                    state.copy(
+                        isConnected = when {
+                            user == null -> false
+                            user.presence_status == "offline" -> false
+                            user.presence_status == "online" -> true
+                            else -> state.isConnected // Preserve current value for other states
+                        }
+                    )
+                }
+            }
+        }
     }
 
     private fun setupConnectionObserver() {
