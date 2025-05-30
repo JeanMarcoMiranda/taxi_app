@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.core.util.copyToClipboard
 import com.jmiranda.td_app.domain.model.ConnectionState
 import com.jmiranda.td_app.domain.model.WebSocketMessage
+import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
@@ -26,7 +27,8 @@ open class DashboardViewModel(
     private val observeMessagesUseCase: ObserveMessagesUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
-    private val saveLocalUser: SaveLocalUserUseCase
+    private val saveLocalUser: SaveLocalUserUseCase,
+    private val logoutUseCase: LogoutUserUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState())
     open val state: StateFlow<DashboardState> = _state.asStateFlow()
@@ -147,6 +149,21 @@ open class DashboardViewModel(
                             }
                             _effect.send(DashboardEffect.ShowErrorToast(errorMsg))
                         }
+                    }
+
+                    is WebSocketMessage.InvalidCredentialsResponse -> {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = message.error,
+                                isConnected = false,
+                                userService = null,
+                                serviceStage = null
+                            )
+                        }
+                        _effect.send(DashboardEffect.ShowErrorToast(message.error))
+                        logoutUseCase() // Clear DataStore
+                        _effect.send(DashboardEffect.NavigateToOnboarding) // Navigate to onboarding
                     }
 
                     else -> { /* Ignorar otros mensajes */

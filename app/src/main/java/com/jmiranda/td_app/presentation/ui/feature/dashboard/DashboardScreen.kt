@@ -1,11 +1,7 @@
 package com.jmiranda.td_app.presentation.ui.feature.dashboard
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +17,6 @@ import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
@@ -33,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,10 +40,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import com.jmiranda.td_app.R
-import com.jmiranda.td_app.core.util.copyToClipboard
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.presentation.ui.LocalAuthToken
 import com.jmiranda.td_app.presentation.ui.LocalCurrentUser
@@ -63,7 +56,10 @@ private const val TAG = "DashboardScreen"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
+fun DashboardScreen(
+    viewModel: DashboardViewModel = koinViewModel(),
+    onNavigateToOnboarding: () -> Unit
+) {
     // Global state
     val currentUser = LocalCurrentUser.current
     val authToken = LocalAuthToken.current
@@ -188,25 +184,13 @@ fun DashboardScreen(viewModel: DashboardViewModel = koinViewModel()) {
                         showBottomSheet = false
                     }
                 }
+
+                is DashboardEffect.NavigateToOnboarding -> {
+                    onNavigateToOnboarding()
+                }
             }
         }
     }
-
-    // Handle lifecycle
-//    DisposableEffect(Unit) {
-//        onDispose {
-//            Log.d(TAG, "DashboardScreen is being disposed. Checking state...")
-//            if (state.isConnected && currentUserId != null && authToken != null) {
-//                Log.d(TAG, "User is connected, attempting to go offline on dispose.")
-//                viewModel.handleIntent(DashboardIntent.GoOffline(currentUserId, authToken))
-//            } else {
-//                Log.d(
-//                    TAG,
-//                    "User is not connected or missing auth data. Not sending GoOffline intent."
-//                )
-//            }
-//        }
-//    }
 
     Scaffold(
         topBar = {

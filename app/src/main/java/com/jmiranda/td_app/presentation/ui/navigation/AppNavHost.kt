@@ -44,7 +44,16 @@ fun AppNavHost(navController: NavHostController) {
 
         // Dashboard Screen
         composable<Dashboard> {
-            DashboardScreen()
+            DashboardScreen(
+                onNavigateToOnboarding = {
+                    navController.navigate(Onboarding) {
+                        popUpTo(navController.graph.startDestinationId) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
 
         // History Screen

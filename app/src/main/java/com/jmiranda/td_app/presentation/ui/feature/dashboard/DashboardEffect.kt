@@ -8,4 +8,5 @@ sealed class DashboardEffect {
     data class ShowServiceBottomSheet(val userService: WebSocketMessage.UserService) : DashboardEffect()
     data class ShowConfirmationDialog(val action: String, val onConfirm: () -> Unit) : DashboardEffect()
     data class ActionConfirmed(val message: String) : DashboardEffect()
+    object NavigateToOnboarding : DashboardEffect()
 }
