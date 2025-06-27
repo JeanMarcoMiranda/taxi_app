@@ -3,6 +3,17 @@ package com.jmiranda.td_app.domain.model
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
+fun WebSocketMessage.UserService.ServicePayload.formatFullAddress(): String {
+    val parts = listOf(
+        clientPickupAddress,
+        clientPickupCity,
+        clientPickupCountry,
+        clientPickupZip
+    ).filter { !it.isNullOrBlank() }
+
+    return parts.joinToString(", ")
+}
+
 sealed class WebSocketMessage {
     // Base message interface
     sealed interface Message {

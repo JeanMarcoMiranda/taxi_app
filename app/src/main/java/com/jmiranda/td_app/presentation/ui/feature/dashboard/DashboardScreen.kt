@@ -3,6 +3,9 @@ package com.jmiranda.td_app.presentation.ui.feature.dashboard
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +14,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,14 +47,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.jmiranda.td_app.R
 import com.jmiranda.td_app.domain.model.WebSocketMessage
+import com.jmiranda.td_app.domain.model.formatFullAddress
 import com.jmiranda.td_app.presentation.ui.LocalAuthToken
 import com.jmiranda.td_app.presentation.ui.LocalCurrentUser
 import com.jmiranda.td_app.presentation.ui.LocalDrawerState
@@ -418,10 +433,7 @@ private fun PendingServiceContent(
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
-    ServiceClientInfo(
-        clientName = userService.payload.clientName,
-        address = userService.payload.clientPickupAddress
-    )
+    ServiceClientInfo(userService = userService)
 
     Row(
         modifier = Modifier
@@ -480,10 +492,7 @@ private fun ToPickupServiceContent(
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
-    ServiceClientInfo(
-        clientName = userService.payload.clientName,
-        address = userService.payload.clientPickupAddress
-    )
+    ServiceClientInfo(userService = userService)
 
     Button(
         onClick = {
@@ -508,7 +517,7 @@ private fun ToPickupServiceContent(
             onHandleIntent(
                 DashboardIntent.CopyDirectionToClipboard(
                     context = context,
-                    direction = userService.payload.clientPickupAddress
+                    direction = userService.payload.formatFullAddress()
                 )
             )
         },
@@ -538,10 +547,7 @@ private fun WaitingServiceContent(
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
-    ServiceClientInfo(
-        clientName = userService.payload.clientName,
-        address = userService.payload.clientPickupAddress
-    )
+    ServiceClientInfo(userService = userService)
 
     Button(
         onClick = {
@@ -594,10 +600,7 @@ private fun ToDropoffServiceContent(
         modifier = Modifier.padding(bottom = 16.dp)
     )
 
-    ServiceClientInfo(
-        clientName = userService.payload.clientName,
-        address = userService.payload.clientPickupAddress
-    )
+    ServiceClientInfo(userService = userService)
 
     Button(
         onClick = {
@@ -620,21 +623,179 @@ private fun ToDropoffServiceContent(
 
 @Composable
 private fun ServiceClientInfo(
-    clientName: String,
-    address: String
+    userService: WebSocketMessage.UserService,
+    modifier: Modifier = Modifier
 ) {
-    Text(
-        text = stringResource(R.string.requested_by, clientName),
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
+    val payload = userService.payload
 
-    Text(
-        text = stringResource(R.string.pickup_address, address),
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(bottom = 16.dp)
-    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Header con título
+        Text(
+            text = stringResource(R.string.client_information_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        // Información del cliente agrupada
+        ClientInfoSection(
+            title = stringResource(R.string.contact_details_section),
+            items = listOf(
+                ClientInfoItem(
+                    icon = Icons.Default.Person,
+                    label = stringResource(R.string.client_name),
+                    value = payload.clientName,
+                    contentDescription = stringResource(R.string.client_icon_description)
+                ),
+                ClientInfoItem(
+                    icon = Icons.Default.Call,
+                    label = stringResource(R.string.phone_number),
+                    value = payload.clientPhone,
+                    contentDescription = stringResource(R.string.contact_icon_description),
+                    isClickable = true,
+                    onClick = { /* Acción para llamar */ }
+                )
+            )
+        )
+
+        // Información de ubicación agrupada
+        ClientInfoSection(
+            title = stringResource(R.string.pickup_location_section),
+            items = listOf(
+                ClientInfoItem(
+                    icon = Icons.Outlined.LocationOn,
+                    label = stringResource(R.string.pickup_address),
+                    value = payload.clientPickupAddress,
+                    contentDescription = stringResource(R.string.pickup_icon_description),
+                    maxLines = 2
+                ),
+                ClientInfoItem(
+                    icon = Icons.Outlined.LocationCity,
+                    label = stringResource(R.string.city_country),
+                    value = "${payload.clientPickupCity}, ${payload.clientPickupCountry}",
+                    contentDescription = stringResource(R.string.location_icon_description)
+                ),
+                ClientInfoItem(
+                    icon = Icons.Outlined.LocationOn,
+                    label = stringResource(R.string.zip_code),
+                    value = payload.clientPickupZip,
+                    contentDescription = stringResource(R.string.zip_icon_description)
+                )
+            )
+        )
+    }
 }
+
+@Composable
+private fun ClientInfoSection(
+    title: String,
+    items: List<ClientInfoItem>,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+
+        items.forEach { item ->
+            ClientInfoRow(item = item)
+        }
+    }
+}
+
+@Composable
+private fun ClientInfoRow(
+    item: ClientInfoItem,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .then(
+                if (item.isClickable) {
+                    Modifier
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(color = MaterialTheme.colorScheme.primary)
+                        ) { item.onClick?.invoke() }
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(12.dp)
+                } else {
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                }
+            ),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = item.icon,
+            contentDescription = item.contentDescription,
+            modifier = Modifier
+                .size(20.dp)
+                .padding(top = 2.dp), // Pequeño ajuste para alineación visual
+            tint = if (item.isClickable) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = item.value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = item.maxLines,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (item.isClickable) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// Data class para organizar la información
+private data class ClientInfoItem(
+    val icon: ImageVector,
+    val label: String,
+    val value: String,
+    val contentDescription: String,
+    val maxLines: Int = 1,
+    val isClickable: Boolean = false,
+    val onClick: (() -> Unit)? = null
+)
 
 private fun handleConnectionAction(
     currentUserId: Int?,

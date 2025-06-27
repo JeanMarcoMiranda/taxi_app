@@ -77,4 +77,25 @@
     <string name="copy_address_button">Copy address</string>
     <string name="address_copied">Address copied to clipboard</string>
     <string name="copy_address_error">Error copying address</string>
+
+
+    <string name="client_icon_description">Client icon</string>
+    <string name="contact_icon_description">Contact icon</string>
+    <string name="pickup_icon_description">Pickup icon</string>
+    <string name="location_icon_description">Location icon</string>
+    <string name="zip_icon_description">ZIP icon</string>
+    <string name="client_label">Client: %s</string>
+    <string name="contact_label">Contact: %s</string>
+    <string name="pickup_label">Pick: %s</string>
+    <string name="location_label">Location: %s</string>
+    <string name="zip_label">ZIP: %s</string>
+
+    <string name="client_information_title">Client Information</string>
+    <string name="contact_details_section">Contact Details</string>
+    <string name="pickup_location_section">Pickup Location</string>
+    <string name="client_name">Name</string>
+    <string name="phone_number">Phone</string>
+    <string name="address_info">Address</string>
+    <string name="city_country">City and Country</string>
+    <string name="zip_code">ZIP Code</string>
 </resources>

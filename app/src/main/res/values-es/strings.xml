@@ -75,4 +75,24 @@
     <string name="copy_address_button">Copiar dirección</string>
     <string name="address_copied">Dirección copiada al portapapeles</string>
     <string name="copy_address_error">Error al copiar la dirección</string>
+
+    <string name="client_icon_description">Ícono del cliente</string>
+    <string name="contact_icon_description">Ícono de contacto</string>
+    <string name="pickup_icon_description">Ícono de recogida</string>
+    <string name="location_icon_description">Ícono de ubicación</string>
+    <string name="zip_icon_description">Ícono de código postal</string>
+    <string name="client_label">Cliente: %s</string>
+    <string name="contact_label">Contacto: %s</string>
+    <string name="pickup_label">Recogida: %s</string>
+    <string name="location_label">Ubicación: %s</string>
+    <string name="zip_label">Código postal: %s</string>
+
+    <string name="client_information_title">Información del Cliente</string>
+    <string name="contact_details_section">Detalles de Contacto</string>
+    <string name="pickup_location_section">Ubicación de Recogida</string>
+    <string name="client_name">Nombre</string>
+    <string name="phone_number">Teléfono</string>
+    <string name="address_info">Dirección</string>
+    <string name="city_country">Ciudad y País</string>
+    <string name="zip_code">Código Postal</string>
 </resources>
