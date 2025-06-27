@@ -3,7 +3,7 @@ package com.jmiranda.td_app.presentation.ui.feature.serviceHistory
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -135,10 +135,10 @@ fun ServiceHistoryScreen(
                         }
 
                         services?.let {
-                            items(
+                            itemsIndexed(
                                 items = it,
-                                key = { service -> service.id_service }
-                            ) { service ->
+                                key = { index, service -> "${service.id_service}_$index" }
+                            ) { _, service ->
                                 ServiceHistoryCard(
                                     service = service,
                                     onClick = { onServiceClick?.invoke(service) },
