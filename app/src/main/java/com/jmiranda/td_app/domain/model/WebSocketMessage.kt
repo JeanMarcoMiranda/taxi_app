@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonElement
 
 sealed class WebSocketMessage {
     // Base message interface
-    interface Message {
+    sealed interface Message {
         val action: String
     }
 
@@ -16,6 +16,29 @@ sealed class WebSocketMessage {
         val password: String
     ) : Message {
         override val action: String = "signin"
+    }
+
+    @Serializable
+    data class RegisterConnectionRequest(
+        val token : String
+    ) : Message {
+        override val action: String = "register.connection"
+    }
+
+    @Serializable
+    data class RegisterConnectionSuccessResponse(
+        val status: Int,
+        val data: String
+    ) : Message {
+        override val action: String = "register_connection_success_response"
+    }
+
+    @Serializable
+    data class InvalidTokenResponse(
+        val status: Int,
+        val error: String
+    ): Message {
+        override val action: String = "invalid_token_response"
     }
 
     // Authentication response - ¡Necesita @Serializable!

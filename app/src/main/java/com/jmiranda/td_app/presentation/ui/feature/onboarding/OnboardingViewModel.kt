@@ -4,9 +4,15 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmiranda.td_app.domain.model.ConnectionState
+import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.repository.WebSocketRepository
+import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
+import com.jmiranda.td_app.domain.usecase.websocket.ObserveMessagesUseCase
+import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,74 +25,152 @@ import kotlinx.coroutines.launch
 val TAG = "OnboardingViewModel"
 
 class OnboardingViewModel(
-    private val connectWebSocketUseCase: ConnectWebSocketUseCase, // Use Case para iniciar/reintentar conexión
-    private val observeConnectionStateUseCase: ObserveConnectionStateUseCase // Use Case para observar el estado
+    private val connectWebSocketUseCase: ConnectWebSocketUseCase,
+    private val observeConnectionStateUseCase: ObserveConnectionStateUseCase,
+    private val observeMessagesUseCase: ObserveMessagesUseCase,
+    private val sendMessageUseCase: SendMessageUseCase,
+    private val logOutUseCase: LogoutUserUseCase
 ) : ViewModel() {
 
-    // ** Estado de la UI (Model) **
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
-    // ** Canal de Intents **
     // Usamos Channel para procesar Intents uno a uno
-    private val _intents = Channel<OnboardingIntent>(Channel.UNLIMITED) // UNLIMITED si quieres buffer ilimitado
+    private val _intents = Channel<OnboardingIntent>(Channel.UNLIMITED)
+    private var messageObserverJob: Job? = null
+
+    // Callback to trigger navigation
+    private var _onNavigateToMain: (() -> Unit)? = null
+    private var _onNavigateToLogin: (() -> Unit)? = null
 
     init {
-        // Iniciar el procesamiento de Intents
         processIntents()
-
-        // Iniciar la observación del estado de la conexión desde el dominio
         observeConnectionState()
+        setupMessageObserver()
     }
 
-    // ** Recibir Intents desde la UI **
+    fun setNavigationCallback(onNavigateToMain: () -> Unit, onNavigateToLogin: () -> Unit) {
+        _onNavigateToMain = onNavigateToMain
+        _onNavigateToLogin = onNavigateToLogin
+    }
+
     fun handleIntent(intent: OnboardingIntent) {
-        // Offer intenta enviar el intent sin suspender. trySend es similar.
-        // Dependiendo del canal, podrías usar send (suspending) si la UI está en un CoroutineScope
         _intents.trySend(intent)
     }
 
-    // ** Procesar Intents (Lógica de Negocio) **
     private fun processIntents() {
         viewModelScope.launch {
-            _intents.consumeAsFlow().collect { intent -> // Consume los intents como un Flow
+            _intents.consumeAsFlow().collect { intent ->
                 when (intent) {
                     OnboardingIntent.InitializeConnection -> {
-                        // No necesitamos cambiar el estado a Connecting aquí optimísticamente,
-                        // la observación del Flow de dominio lo hará cuando realmente empiece
-                        // a conectar.
                         connectWebSocketUseCase()
                     }
+
                     OnboardingIntent.RetryConnection -> {
-                        // Opcional: Puedes resetear el estado de error y poner Connecting optimísticamente aquí
-                        // o dejar que la observación del Flow lo maneje cuando connect() cambie el estado real.
                         _uiState.update {
                             it.copy(
                                 errorMessage = null,
-                                connectionState = ConnectionState.Connecting // Reset optimista
+                                connectionState = ConnectionState.Connecting
                             )
                         }
                         connectWebSocketUseCase()
+                    }
+
+                    is OnboardingIntent.Continue -> {
+                        sendRegisterConnectionRequest(intent.token)
                     }
                 }
             }
         }
     }
 
-    // ** Observar el Estado de la Conexión del Dominio y Actualizar el Estado de la UI **
+    private fun sendRegisterConnectionRequest(token: String?) {
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+                val token = token ?: run {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = "No authentication token available"
+                        )
+                    }
+                    _onNavigateToLogin?.invoke()
+                    return@launch
+                }
+                val message = WebSocketMessage.RegisterConnectionRequest(
+                    token = token
+                )
+                val success = sendMessageUseCase(message)
+                if (!success) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = "Failed to send register connection request"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Error sending register connection: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
     private fun observeConnectionState() {
         viewModelScope.launch {
             observeConnectionStateUseCase().collectLatest { domainState ->
-                if(domainState is ConnectionState.Error) {
-                    Log.d(TAG, "This is the error while connecting ${domainState.message}")
+                if (domainState is ConnectionState.Error) {
+                    Log.d(TAG, "Error while connecting: ${domainState.message}")
                 }
                 _uiState.update { currentState ->
                     currentState.copy(
                         connectionState = domainState,
-                        // Mapear el estado del dominio al estado de la UI
                         errorMessage = if (domainState is ConnectionState.Error) "Connection failed: Try again" else null,
-                        isButtonEnabled = domainState is ConnectionState.Connected // Botón habilitado solo si está conectado
+                        isButtonEnabled = domainState is ConnectionState.Connected
                     )
+                }
+            }
+        }
+    }
+
+    private fun setupMessageObserver() {
+        messageObserverJob?.cancel()
+        messageObserverJob = viewModelScope.launch {
+            observeMessagesUseCase().collect { message ->
+                when (message) {
+                    is WebSocketMessage.RegisterConnectionSuccessResponse -> {
+                        _uiState.update { it.copy(isLoading = false) }
+                        if (message.status == 200) {
+                            _onNavigateToMain?.invoke()
+                        } else {
+                            _uiState.update {
+                                it.copy(
+                                    errorMessage = "Register connection failed: Status ${message.status}",
+                                    isButtonEnabled = true
+                                )
+                            }
+                        }
+                    }
+
+                    is WebSocketMessage.InvalidTokenResponse -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = "Invalid token: ${message.error}",
+                                isButtonEnabled = true
+                            )
+                        }
+                        logOutUseCase()
+                        _onNavigateToLogin?.invoke()
+                    }
+
+                    else -> { /* Ignore other messages */
+                    }
                 }
             }
         }

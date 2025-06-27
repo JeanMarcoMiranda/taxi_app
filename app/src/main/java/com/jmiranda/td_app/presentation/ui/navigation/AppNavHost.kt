@@ -18,7 +18,6 @@ import com.jmiranda.td_app.presentation.ui.feature.serviceHistory.ServiceHistory
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
-    val isLoggedIn = LocalIsLoggedIn.current
 
     NavHost(
         navController = navController,
@@ -27,14 +26,8 @@ fun AppNavHost(navController: NavHostController) {
         // OnBoarding
         composable<Onboarding> {
             OnboardingScreen(
-                onNavigateToMain = {
-                    if(isLoggedIn) {
-                        navController.navigate(Dashboard)
-                    } else {
-                        navController.navigate(Login)
-                    }
-                }
-
+                onNavigateToMain = { navController.navigate(Dashboard) },
+                onNavigateToLogin = { navController.navigate(Login) }
             )
         }
         // Login Screen

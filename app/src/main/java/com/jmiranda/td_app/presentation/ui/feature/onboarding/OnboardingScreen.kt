@@ -44,16 +44,20 @@ import androidx.compose.ui.unit.sp
 import com.jmiranda.td_app.domain.model.ConnectionState
 import org.koin.compose.viewmodel.koinViewModel
 import com.jmiranda.td_app.R
+import com.jmiranda.td_app.presentation.ui.LocalAuthToken
 import com.jmiranda.td_app.presentation.ui.common.ConnectionStateIndicator
 
 @Composable
 fun OnboardingScreen(
     onNavigateToMain: () -> Unit,
+    onNavigateToLogin: () -> Unit,
     viewModel: OnboardingViewModel = koinViewModel()
 ) {
+    val userToken = LocalAuthToken.current
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(key1 = Unit) {
+        viewModel.setNavigationCallback(onNavigateToMain, onNavigateToLogin)
         viewModel.handleIntent(OnboardingIntent.InitializeConnection)
     }
 
@@ -86,8 +90,9 @@ fun OnboardingScreen(
 
             // Continue Button
             ContinueButton(
-                enabled = uiState.isButtonEnabled,
-                onClick = onNavigateToMain
+                enabled = uiState.isButtonEnabled && !uiState.isLoading,
+                isLoading = uiState.isLoading,
+                onClick = { viewModel.handleIntent(OnboardingIntent.Continue(userToken))}
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -159,6 +164,7 @@ fun HeaderSection() {
 @Composable
 fun ContinueButton(
     enabled: Boolean,
+    isLoading: Boolean,
     onClick: () -> Unit
 ) {
     Button(
@@ -184,15 +190,25 @@ fun ContinueButton(
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
     ) {
-        Text(
-            text = stringResource(R.string.continue_button),
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(
-                alpha = 0.38f
+        if (isLoading) {
+            Text(
+                text = "Loading...",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onPrimary
             )
-        )
+        } else {
+            Text(
+                text = stringResource(R.string.continue_button),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(
+                    alpha = 0.38f
+                )
+            )
+        }
     }
 }
 

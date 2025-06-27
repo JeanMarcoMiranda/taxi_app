@@ -25,7 +25,10 @@ val presentationModule = module {
     viewModel {
         OnboardingViewModel(
             observeConnectionStateUseCase = get(),
-            connectWebSocketUseCase = get()
+            connectWebSocketUseCase = get(),
+            sendMessageUseCase = get(),
+            observeMessagesUseCase = get(),
+            logOutUseCase = get()
         )
     }
 

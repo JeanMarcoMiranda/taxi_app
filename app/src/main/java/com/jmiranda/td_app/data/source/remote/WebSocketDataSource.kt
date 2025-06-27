@@ -15,6 +15,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.Json.Default.encodeToString
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.int
@@ -230,6 +232,18 @@ class WebSocketDataSource(
                         status == 200 -> {
                             val jsonMessageData = jsonObject["data"]
                             if (jsonMessageData != null) {
+                                if (jsonMessageData is JsonPrimitive && jsonMessageData.isString) {
+                                    try {
+                                        val connectionSuccess = json.decodeFromString<WebSocketMessage.RegisterConnectionSuccessResponse>(text)
+                                        _messages.emit(connectionSuccess)
+                                        return // corta aquí para evitar seguir con las otras verificaciones
+                                    } catch (e: Exception) {
+                                        Log.e(TAG, "Error al parsear RegisterConnectionSuccessResponse: ${e.message}")
+                                        handleGenericResponse(text)
+                                        return
+                                    }
+                                }
+
                                 when {
                                     // Caso específico para SignInResponse (contiene token)
                                     jsonMessageData.jsonObject.containsKey("token") -> {
@@ -328,17 +342,29 @@ class WebSocketDataSource(
                         }
 
                         status == 401 -> {
-                            try {
-                                val invalidCredentialsResponse =
-                                    json.decodeFromString<WebSocketMessage.InvalidCredentialsResponse>(
-                                        text
-                                    )
-                                _messages.emit(invalidCredentialsResponse)
-                            } catch (e: Exception) {
-                                Log.e(
-                                    TAG,
-                                    "Error al parsear InvalidCredentialsResponse: ${e.message}"
-                                )
+                            val errorText = jsonObject["error"]?.jsonPrimitive?.contentOrNull
+                            if (errorText != null) {
+                                when (errorText) {
+                                    "Invalid token" -> {
+                                        try {
+                                            val invalidToken = json.decodeFromString<WebSocketMessage.InvalidTokenResponse>(text)
+                                            _messages.emit(invalidToken)
+                                        } catch (e: Exception) {
+                                            Log.e(TAG, "Error al parsear InvalidTokenResponse: ${e.message}")
+                                            handleGenericResponse(text)
+                                        }
+                                    }
+                                    else -> {
+                                        try {
+                                            val invalidCredentials = json.decodeFromString<WebSocketMessage.InvalidCredentialsResponse>(text)
+                                            _messages.emit(invalidCredentials)
+                                        } catch (e: Exception) {
+                                            Log.e(TAG, "Error al parsear InvalidCredentialsResponse: ${e.message}")
+                                            handleGenericResponse(text)
+                                        }
+                                    }
+                                }
+                            } else {
                                 handleGenericResponse(text)
                             }
                         }
@@ -444,6 +470,13 @@ class WebSocketDataSource(
                 "payload" to mapOf(
                     "login" to message.login,
                     "password" to message.password
+                )
+            )
+
+            is WebSocketMessage.RegisterConnectionRequest -> buildJsonString(
+                "action" to message.action,
+                "payload" to mapOf(
+                    "token" to message.token
                 )
             )
 
