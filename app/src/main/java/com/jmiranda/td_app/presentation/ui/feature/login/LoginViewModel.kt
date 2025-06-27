@@ -103,6 +103,7 @@ open class LoginViewModel(
 
                             _effect.send(LoginEffect.NavigateToDashboard)
                         } else {
+
                             val errorMsg = "Error de autenticación"
                             _uiState.update {
                                 it.copy(
@@ -112,6 +113,10 @@ open class LoginViewModel(
                             }
                             _effect.send(LoginEffect.ShowErrorToast(errorMsg))
                         }
+                    }
+                    is WebSocketMessage.InvalidCredentialsResponse -> {
+                        _effect.send(LoginEffect.ShowErrorToast("Error: ${message.error}"))
+                        _uiState.update { it.copy(isLoading = false) }
                     }
                     is WebSocketMessage.GenericResponse -> {
                         if (message.status != 200) {
