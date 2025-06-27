@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jmiranda.td_app.core.util.LocationHelper
 import com.jmiranda.td_app.domain.model.User
@@ -17,6 +18,8 @@ import com.jmiranda.td_app.presentation.ui.navigation.AppNavHost
 import com.jmiranda.td_app.presentation.ui.navigation.NavigationManager
 import com.jmiranda.td_app.presentation.ui.navigation.Onboarding
 import com.google.accompanist.permissions.*
+import com.jmiranda.td_app.presentation.ui.navigation.Dashboard
+import com.jmiranda.td_app.presentation.ui.navigation.History
 
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -38,6 +41,10 @@ fun MainScreen(
     val currentUser by mainViewModel.currentUser.collectAsState()
     val isLoggedIn by mainViewModel.isLoggedIn.collectAsState()
     val authToken by mainViewModel.authToken.collectAsState()
+
+    // Obtener la ruta actual
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route
 
     // Creamos una instancia del helper de ubicación
     val locationHelper = remember { LocationHelper(context) }
@@ -67,10 +74,11 @@ fun MainScreen(
     }
 
     // Controlar actualizaciones de ubicación según presence_status
-    LaunchedEffect(uiState.user?.presence_status) {
-        Log.d("MainScreen", "presence_status cambió a: ${uiState.user?.presence_status}")
-        if (uiState.user?.presence_status == "online" && permissionState.status.isGranted) {
-            Log.d("MainScreen", "Usuario online y permisos concedidos, iniciando actualizaciones de ubicación")
+    LaunchedEffect(uiState.user?.presence_status, currentRoute) {
+        Log.d("MainScreen", "presence_status: ${uiState.user?.presence_status}, currentRoute: $currentRoute")
+        val isOnValidRoute = currentRoute == Dashboard::class.qualifiedName || currentRoute == History::class.qualifiedName
+        if (uiState.user?.presence_status == "online" && permissionState.status.isGranted && isOnValidRoute) {
+            Log.d("MainScreen", "Usuario online, permisos concedidos y en ruta válida, iniciando actualizaciones de ubicación")
             try {
                 locationHelper.startLocationUpdates { latitude, longitude ->
                     Log.d("MainScreen", "Ubicación recibida: lat=$latitude, lon=$longitude")
@@ -88,7 +96,7 @@ fun MainScreen(
                 Log.e("MainScreen", "Error al iniciar actualizaciones: ${e.message}")
             }
         } else {
-            Log.d("MainScreen", "Usuario offline, user null o permisos no concedidos, deteniendo actualizaciones")
+            Log.d("MainScreen", "Usuario offline, user null, permisos no concedidos o ruta no válida, deteniendo actualizaciones")
             locationHelper.stopLocationUpdates()
         }
     }

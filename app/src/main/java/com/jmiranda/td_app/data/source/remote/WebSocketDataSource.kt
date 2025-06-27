@@ -233,7 +233,10 @@ class WebSocketDataSource(
                                 when {
                                     // Caso específico para SignInResponse (contiene token)
                                     jsonMessageData.jsonObject.containsKey("token") -> {
-                                        val signInResponse = json.decodeFromString<WebSocketMessage.SignInResponse>(text)
+                                        val signInResponse =
+                                            json.decodeFromString<WebSocketMessage.SignInResponse>(
+                                                text
+                                            )
                                         _messages.emit(signInResponse)
                                     }
 
@@ -245,10 +248,16 @@ class WebSocketDataSource(
                                             // Si message es un array, es ServiceHistoryResponse
                                             messageElement is JsonArray -> {
                                                 try {
-                                                    val serviceHistoryResponse = json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(text)
+                                                    val serviceHistoryResponse =
+                                                        json.decodeFromString<WebSocketMessage.ServiceHistoryResponse>(
+                                                            text
+                                                        )
                                                     _messages.emit(serviceHistoryResponse)
                                                 } catch (e: Exception) {
-                                                    Log.e(TAG, "Error al parsear ServiceHistoryResponse: ${e.message}")
+                                                    Log.e(
+                                                        TAG,
+                                                        "Error al parsear ServiceHistoryResponse: ${e.message}"
+                                                    )
                                                     handleGenericResponse(text)
                                                 }
                                             }
@@ -259,12 +268,20 @@ class WebSocketDataSource(
 
                                                 when {
                                                     // Si contiene userId y serviceId, es ServiceResponse
-                                                    messageObject.containsKey("userId") && messageObject.containsKey("serviceId") -> {
+                                                    messageObject.containsKey("userId") && messageObject.containsKey(
+                                                        "serviceId"
+                                                    ) -> {
                                                         try {
-                                                            val serviceResponse = json.decodeFromString<WebSocketMessage.ServiceResponse>(text)
+                                                            val serviceResponse =
+                                                                json.decodeFromString<WebSocketMessage.ServiceResponse>(
+                                                                    text
+                                                                )
                                                             _messages.emit(serviceResponse)
                                                         } catch (e: Exception) {
-                                                            Log.e(TAG, "Error al parsear ServiceResponse: ${e.message}")
+                                                            Log.e(
+                                                                TAG,
+                                                                "Error al parsear ServiceResponse: ${e.message}"
+                                                            )
                                                             handleGenericResponse(text)
                                                         }
                                                     }
@@ -272,10 +289,16 @@ class WebSocketDataSource(
                                                     // Si no, probablemente es ConnectionResponse (con objeto User)
                                                     else -> {
                                                         try {
-                                                            val connectionResponse = json.decodeFromString<WebSocketMessage.ConnectionResponse>(text)
+                                                            val connectionResponse =
+                                                                json.decodeFromString<WebSocketMessage.ConnectionResponse>(
+                                                                    text
+                                                                )
                                                             _messages.emit(connectionResponse)
                                                         } catch (e: Exception) {
-                                                            Log.e(TAG, "Error al parsear ConnectionResponse: ${e.message}")
+                                                            Log.e(
+                                                                TAG,
+                                                                "Error al parsear ConnectionResponse: ${e.message}"
+                                                            )
                                                             handleGenericResponse(text)
                                                         }
                                                     }
@@ -284,7 +307,10 @@ class WebSocketDataSource(
 
                                             // Si message no es ni array ni objeto válido
                                             else -> {
-                                                Log.w(TAG, "Campo 'message' tiene formato inesperado: $text")
+                                                Log.w(
+                                                    TAG,
+                                                    "Campo 'message' tiene formato inesperado: $text"
+                                                )
                                                 handleGenericResponse(text)
                                             }
                                         }
@@ -303,10 +329,16 @@ class WebSocketDataSource(
 
                         status == 401 -> {
                             try {
-                                val invalidCredentialsResponse = json.decodeFromString<WebSocketMessage.InvalidCredentialsResponse>(text)
+                                val invalidCredentialsResponse =
+                                    json.decodeFromString<WebSocketMessage.InvalidCredentialsResponse>(
+                                        text
+                                    )
                                 _messages.emit(invalidCredentialsResponse)
                             } catch (e: Exception) {
-                                Log.e(TAG, "Error al parsear InvalidCredentialsResponse: ${e.message}")
+                                Log.e(
+                                    TAG,
+                                    "Error al parsear InvalidCredentialsResponse: ${e.message}"
+                                )
                                 handleGenericResponse(text)
                             }
                         }
@@ -393,7 +425,8 @@ class WebSocketDataSource(
      * Calcula el tiempo de backoff con crecimiento exponencial y jitter
      */
     private fun calculateBackoffTime(): Long {
-        val baseBackoff = INITIAL_BACKOFF_TIME * BACKOFF_MULTIPLIER.pow(retryAttempt.toDouble()).toLong()
+        val baseBackoff =
+            INITIAL_BACKOFF_TIME * BACKOFF_MULTIPLIER.pow(retryAttempt.toDouble()).toLong()
         val cappedBackoff = min(baseBackoff, MAX_BACKOFF_TIME)
         val jitterFactor = 0.8 + Math.random() * 0.4
         val backoff = (cappedBackoff * jitterFactor).toLong()
@@ -516,6 +549,7 @@ class WebSocketDataSource(
                     }
                     stringBuilder.append("}")
                 }
+
                 else -> stringBuilder.append(value)
             }
         }

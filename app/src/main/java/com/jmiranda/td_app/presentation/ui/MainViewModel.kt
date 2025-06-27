@@ -112,16 +112,6 @@ class MainViewModel(
         }
     }
 
-    private fun checkTokenValidity() {
-        viewModelScope.launch {
-            isValidToken.collect { isValid ->
-                if (!isValid) {
-                    logoutUseCase()
-                }
-            }
-        }
-    }
-
     private fun sendImmediateLocationUpdate(userId: Int, latitude: Double, longitude: Double, token: String) {
         viewModelScope.launch {
             try {
