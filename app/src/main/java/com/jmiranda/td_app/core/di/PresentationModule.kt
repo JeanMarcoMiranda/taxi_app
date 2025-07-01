@@ -54,7 +54,6 @@ val presentationModule = module {
             logoutUseCase = get(),
             isConnectedUseCase = get(),
             sendMessageUseCase = get(),
-            saveLocalUserUseCase = get()
         )
     }
 

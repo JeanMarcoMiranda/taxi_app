@@ -9,7 +9,6 @@ import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
-import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
 import kotlinx.coroutines.Job
@@ -32,7 +31,6 @@ class MainViewModel(
     private val logoutUseCase: LogoutUserUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
-    private val saveLocalUserUseCase: SaveLocalUserUseCase
 ) : ViewModel() {
     // Estados expuestos
     private val _uiState = MutableStateFlow(MainViewState())
@@ -54,28 +52,60 @@ class MainViewModel(
     // Job para controlar actualizaciones periódicas
     private var locationUpdateJob: Job? = null
 
+    // Flag para controlar el primer envío de ubicación al ir online
+    private var pendingInitialLocationSend = false
+
     init {
-        saveUserOffline()
         observeUserChanges()
+        observeLocationChanges()
     }
 
     private fun observeUserChanges() {
         viewModelScope.launch {
             currentUser.collect { user ->
                 val currentStatus = user?.presence_status
+                val previousUser = _uiState.value.user
+                val previousStatus = previousUser?.presence_status
 
                 // Actualizar estado con el usuario actual
                 _uiState.update { it.copy(user = user) }
 
-                // Manejar transición offline -> online
-                if (currentStatus == "online") {
+                // Detectar transición offline -> online
+                if (previousStatus != "online" && currentStatus == "online") {
                     handleUserGoesOnline(user)
                 }
 
                 // Controlar actualizaciones de ubicación según el estado
                 when (currentStatus) {
                     "online" -> processIntent(MainIntent.StartLocationUpdates)
-                    "offline" -> processIntent(MainIntent.StopLocationUpdates)
+                    "offline" -> {
+                        processIntent(MainIntent.StopLocationUpdates)
+                        pendingInitialLocationSend = false // Reset flag si va offline
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observeLocationChanges() {
+        viewModelScope.launch {
+            uiState.collect { state ->
+                // Si hay un envío inicial pendiente y ahora tenemos ubicación y token
+                if (pendingInitialLocationSend &&
+                    state.user?.presence_status == "online" &&
+                    state.lastKnownLatitude != null &&
+                    state.lastKnownLongitude != null &&
+                    authToken.value != null) {
+
+                    Log.d("MainViewModel", "Enviando ubicación inicial pendiente")
+                    sendLocationUpdate(
+                        state.user.id,
+                        state.lastKnownLatitude,
+                        state.lastKnownLongitude,
+                        authToken.value!!,
+                        isImmediate = true
+                    )
+                    pendingInitialLocationSend = false
                 }
             }
         }
@@ -86,14 +116,19 @@ class MainViewModel(
         val longitude = _uiState.value.lastKnownLongitude
         val token = authToken.value
 
-        Log.d("MainViewModel", "latitude: $latitude, longitude: $longitude, token: $token")
+        Log.d("MainViewModel", "Usuario va online - latitude: $latitude, longitude: $longitude, token: $token")
+
         if (user != null && latitude != null && longitude != null && token != null) {
+            // Tenemos todos los datos, enviar inmediatamente
             sendLocationUpdate(user.id, latitude, longitude, token, isImmediate = true)
         } else {
-            Log.d("MainViewModel", "Datos insuficientes para envío inmediato de ubicación")
-            sendEffect(MainEffect.ShowToast("Esperando datos de ubicación para enviar actualización inicial"))
+            // Faltan datos, marcar como pendiente para enviar cuando estén disponibles
+            Log.d("MainViewModel", "Marcando envío inicial como pendiente - esperando datos completos")
+            pendingInitialLocationSend = true
+            sendEffect(MainEffect.ShowToast("Preparando envío de ubicación inicial..."))
         }
     }
+
 
     fun processIntent(intent: MainIntent) {
         when (intent) {
@@ -103,7 +138,6 @@ class MainViewModel(
                 intent.latitude,
                 intent.longitude
             )
-
             MainIntent.SendLocationUpdate -> sendLocationUpdate()
             MainIntent.SendPing -> sendPing()
         }
@@ -126,8 +160,7 @@ class MainViewModel(
                 } else {
                     sendEffect(MainEffect.ShowToast("Esperando datos de ubicación..."))
                 }
-                delay(10_000) // 30 segundos
-//                delay(5_000) // 30 segundos
+                delay(30_000) // 30 segundos
             }
             _uiState.update { it.copy(isTrackingLocation = false) }
         }
@@ -232,7 +265,7 @@ class MainViewModel(
 
         if (oldLat == null || oldLong == null) return true
 
-        val threshold = 0.00001 // Aproximadamente 10 metros
+        val threshold = 0.0001 // 10 Metros
         return abs(oldLat - newLat) > threshold || abs(oldLong - newLong) > threshold
     }
 
@@ -244,6 +277,7 @@ class MainViewModel(
         viewModelScope.launch {
             try {
                 processIntent(MainIntent.StopLocationUpdates)
+                pendingInitialLocationSend = false
 
                 // Enviar mensaje de offline si está conectado
                 val user = _uiState.value.user
@@ -259,28 +293,6 @@ class MainViewModel(
                 logoutUseCase()
             } catch (e: Exception) {
                 sendEffect(MainEffect.ShowError("Error durante el logout: ${e.message}"))
-            }
-        }
-    }
-
-    private fun saveUserOffline() {
-        viewModelScope.launch {
-            try {
-                val user = currentUser.value
-                Log.d("MainViewModel", "User: $user, PresenceStatus: ${user?.presence_status}")
-                if (user != null && user.presence_status != "offline") {
-                    val offlineUser = user.copy(presence_status = "offline")
-                    saveLocalUserUseCase(offlineUser)
-                    Log.d("MainViewModel", "Usuario guardado como offline: $offlineUser")
-
-                    // Actualizar el estado local inmediatamente
-                    _uiState.update { it.copy(user = offlineUser) }
-                } else {
-                    Log.d("MainViewModel", "Usuario ya está offline o no existe: $user")
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error al guardar usuario como offline: ${e.message}")
-                sendEffect(MainEffect.ShowError("Error al guardar estado offline: ${e.message}"))
             }
         }
     }

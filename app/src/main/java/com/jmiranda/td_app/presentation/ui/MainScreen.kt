@@ -5,10 +5,6 @@ import android.widget.Toast
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -83,7 +79,7 @@ fun MainScreen(mainViewModel: MainViewModel = koinViewModel()) {
 
         Log.d("MainScreen", "Estado: online=$isUserOnline, permisos=$hasPermissions, ruta válida=$isOnValidRoute")
 
-        if (isUserOnline && hasPermissions) {
+        if (isUserOnline && hasPermissions && isOnValidRoute) {
             Log.d("MainScreen", "Iniciando actualizaciones de ubicación")
             try {
                 locationHelper.startLocationUpdates { latitude, longitude ->

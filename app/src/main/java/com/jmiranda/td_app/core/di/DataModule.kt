@@ -1,6 +1,5 @@
 package com.jmiranda.td_app.core.di
 
-import androidx.datastore.preferences.preferencesDataStore
 import com.jmiranda.td_app.data.mapper.UserMapper
 import com.jmiranda.td_app.data.repository.PreferencesRepositoryImpl
 import com.jmiranda.td_app.data.repository.TokenRepositoryImpl
@@ -22,9 +21,8 @@ val dataModule = module {
     single {
         WebSocketDataSource(
             client = get(),
-//            baseUrl = "ws://192.168.1.33:3000",
-//            baseUrl = "wss://api.urbanridepremium.com",
-            baseUrl = "https://td-api-m7vp.onrender.com/",
+            baseUrl = "wss://api.urbanridepremium.com",
+//            baseUrl = "https://td-api-m7vp.onrender.com/",
             json = get(),
             scope = get(),
         )
