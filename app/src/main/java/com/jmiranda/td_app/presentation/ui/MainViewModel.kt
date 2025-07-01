@@ -8,8 +8,8 @@ import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.GetIsLoggedInUseCase
-import com.jmiranda.td_app.domain.usecase.auth.GetIsTokenValidUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.IsConnectedUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.SendMessageUseCase
 import kotlinx.coroutines.Job
@@ -28,131 +28,90 @@ import kotlin.math.abs
 class MainViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val getIsLoggedInUseCase: GetIsLoggedInUseCase,
-    private val getIsTokenValidUseCase: GetIsTokenValidUseCase,
     private val getAuthTokenUseCase: GetAuthTokenUseCase,
     private val logoutUseCase: LogoutUserUseCase,
     private val isConnectedUseCase: IsConnectedUseCase,
-    private val sendMessageUseCase: SendMessageUseCase
+    private val sendMessageUseCase: SendMessageUseCase,
+    private val saveLocalUserUseCase: SaveLocalUserUseCase
 ) : ViewModel() {
+    // Estados expuestos
     private val _uiState = MutableStateFlow(MainViewState())
     val uiState: StateFlow<MainViewState> = _uiState.asStateFlow()
 
     private val _effect = Channel<MainEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    private var locationUpdateJob: Job? = null
-
+    // Estados derivados de los use cases
     val currentUser: StateFlow<User?> = getCurrentUserUseCase()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = null
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
 
     val isLoggedIn: StateFlow<Boolean> = getIsLoggedInUseCase()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), false)
 
     val authToken: StateFlow<String?> = getAuthTokenUseCase()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = null
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
 
-    val isValidToken: StateFlow<Boolean> = getIsTokenValidUseCase()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false
-        )
+    // Job para controlar actualizaciones periódicas
+    private var locationUpdateJob: Job? = null
 
     init {
-        observeUser()
+        saveUserOffline()
+        observeUserChanges()
     }
 
-    private fun observeUser() {
+    private fun observeUserChanges() {
         viewModelScope.launch {
             currentUser.collect { user ->
-                val previousStatus = _uiState.value.previousPresenceStatus
                 val currentStatus = user?.presence_status
 
-                // Update the state with the current user and previous presence status
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        user = user,
-                        previousPresenceStatus = currentStatus
-                    )
-                }
+                // Actualizar estado con el usuario actual
+                _uiState.update { it.copy(user = user) }
 
-                // Check for offline-to-online transition
-                if (previousStatus != "online" && currentStatus == "online") {
-                    // Send immediate LocationUpdateRequest if location is available
-                    val latitude = _uiState.value.lastKnownLatitude
-                    val longitude = _uiState.value.lastKnownLongitude
-                    val token = authToken.value
-                    if (latitude != null && longitude != null && token != null && user != null) {
-                        sendImmediateLocationUpdate(user.id, latitude, longitude, token)
-                    } else {
-                        Log.d("MainViewModel", "No location or token available for immediate update")
-                        _effect.trySend(MainEffect.ShowToast("Esperando datos de ubicación para enviar actualización inicial"))
-                    }
-                }
-
-                // Handle location updates based on presence status
+                // Manejar transición offline -> online
                 if (currentStatus == "online") {
-                    processIntent(MainIntent.StartLocationUpdates)
-                } else if (currentStatus == "offline") {
-                    processIntent(MainIntent.StopLocationUpdates)
+                    handleUserGoesOnline(user)
+                }
+
+                // Controlar actualizaciones de ubicación según el estado
+                when (currentStatus) {
+                    "online" -> processIntent(MainIntent.StartLocationUpdates)
+                    "offline" -> processIntent(MainIntent.StopLocationUpdates)
                 }
             }
         }
     }
 
-    private fun sendImmediateLocationUpdate(userId: Int, latitude: Double, longitude: Double, token: String) {
-        viewModelScope.launch {
-            try {
-                val locationUpdateRequest = WebSocketMessage.LocationUpdateRequest(
-                    userId = userId,
-                    latitude = latitude,
-                    longitude = longitude,
-                    token = token
-                )
-                Log.d("MainViewModel", "Enviando LocationUpdateRequest inmediato: $locationUpdateRequest")
-                val success = sendMessageUseCase(locationUpdateRequest)
-                if (success) {
-                    _effect.send(MainEffect.ShowToast("Ubicación inicial enviada"))
-                } else {
-                    _effect.send(MainEffect.ShowError("No se pudo enviar la ubicación inicial"))
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error al enviar ubicación inicial: ${e.message}")
-                _effect.send(MainEffect.ShowError("Error al enviar ubicación inicial: ${e.message}"))
-            }
+    private fun handleUserGoesOnline(user: User?) {
+        val latitude = _uiState.value.lastKnownLatitude
+        val longitude = _uiState.value.lastKnownLongitude
+        val token = authToken.value
+
+        Log.d("MainViewModel", "latitude: $latitude, longitude: $longitude, token: $token")
+        if (user != null && latitude != null && longitude != null && token != null) {
+            sendLocationUpdate(user.id, latitude, longitude, token, isImmediate = true)
+        } else {
+            Log.d("MainViewModel", "Datos insuficientes para envío inmediato de ubicación")
+            sendEffect(MainEffect.ShowToast("Esperando datos de ubicación para enviar actualización inicial"))
         }
     }
 
     fun processIntent(intent: MainIntent) {
         when (intent) {
-            is MainIntent.StartLocationUpdates -> startLocationUpdates()
-            is MainIntent.StopLocationUpdates -> stopLocationUpdates()
+            MainIntent.StartLocationUpdates -> startLocationUpdates()
+            MainIntent.StopLocationUpdates -> stopLocationUpdates()
             is MainIntent.UpdateUserLocation -> updateUserLocation(
                 intent.latitude,
                 intent.longitude
             )
-            is MainIntent.SendLocationUpdate -> sendLocationUpdate()
-            is MainIntent.SendPing -> sendPing()
+
+            MainIntent.SendLocationUpdate -> sendLocationUpdate()
+            MainIntent.SendPing -> sendPing()
         }
     }
 
     private fun startLocationUpdates() {
-        if (_uiState.value.isTrackingLocation) return
-
         val user = _uiState.value.user
-        if (user?.presence_status != "online") {
+        if (_uiState.value.isTrackingLocation || user?.presence_status != "online") {
             return
         }
 
@@ -160,24 +119,16 @@ class MainViewModel(
 
         locationUpdateJob?.cancel()
         locationUpdateJob = viewModelScope.launch {
-            while (true) {
-                val currentUser = _uiState.value.user
-                if (!_uiState.value.isTrackingLocation || currentUser?.presence_status != "online") {
-                    break
-                }
-
-                val lastLat = _uiState.value.lastKnownLatitude
-                val lastLong = _uiState.value.lastKnownLongitude
-
-                if (lastLat != null && lastLong != null) {
+            while (_uiState.value.isTrackingLocation && _uiState.value.user?.presence_status == "online") {
+                val state = _uiState.value
+                if (state.lastKnownLatitude != null && state.lastKnownLongitude != null) {
                     processIntent(MainIntent.SendLocationUpdate)
                 } else {
-                    _effect.trySend(MainEffect.ShowToast("Esperando datos de ubicación..."))
+                    sendEffect(MainEffect.ShowToast("Esperando datos de ubicación..."))
                 }
-
-                delay(30_000)
+                delay(10_000) // 30 segundos
+//                delay(5_000) // 30 segundos
             }
-
             _uiState.update { it.copy(isTrackingLocation = false) }
         }
     }
@@ -190,6 +141,8 @@ class MainViewModel(
     private fun updateUserLocation(latitude: Double, longitude: Double) {
         _uiState.update {
             it.copy(
+                previousLatitude = it.lastKnownLatitude,
+                previousLongitude = it.lastKnownLongitude,
                 lastKnownLatitude = latitude,
                 lastKnownLongitude = longitude,
                 locationUpdateTimestamp = System.currentTimeMillis()
@@ -198,84 +151,101 @@ class MainViewModel(
     }
 
     private fun sendLocationUpdate() {
-        val currentState = _uiState.value
-        val user = currentState.user ?: return
+        val state = _uiState.value
+        val user = state.user ?: return
         val token = authToken.value ?: return
-        val latitude = currentState.lastKnownLatitude ?: return
-        val longitude = currentState.lastKnownLongitude ?: return
+        val latitude = state.lastKnownLatitude ?: return
+        val longitude = state.lastKnownLongitude ?: return
 
-        val locationChanged = hasLocationChangedSignificantly(
-            oldLat = currentState.lastKnownLatitude,
-            oldLong = currentState.lastKnownLongitude,
-            newLat = latitude,
-            newLong = longitude
-        )
+        val locationChanged = hasLocationChangedSignificantly(latitude, longitude)
 
-        Log.d("MainViewModel", "Enviando actualización: locationChanged=$locationChanged, lat=$latitude, lon=$longitude")
         if (locationChanged) {
-            viewModelScope.launch {
-                try {
-                    val locationUpdateRequest = WebSocketMessage.LocationUpdateRequest(
-                        userId = user.id,
-                        latitude = latitude,
-                        longitude = longitude,
-                        token = token
-                    )
-                    Log.d("MainViewModel", "Enviando LocationUpdateRequest: $locationUpdateRequest")
-                    val success = sendMessageUseCase(locationUpdateRequest)
-                    if (success) {
-                        _effect.send(MainEffect.ShowToast("Ubicación enviada"))
-                    } else {
-                        _effect.send(MainEffect.ShowError("No se pudo enviar la ubicación"))
-                    }
-                } catch (e: Exception) {
-                    Log.e("MainViewModel", "Error al enviar ubicación: ${e.message}")
-                    _effect.send(MainEffect.ShowError("Error al enviar ubicación: ${e.message}"))
-                }
-            }
+            sendLocationUpdate(user.id, latitude, longitude, token, isImmediate = false)
         } else {
             sendPing()
+        }
+    }
+
+    private fun sendLocationUpdate(
+        userId: Int,
+        latitude: Double,
+        longitude: Double,
+        token: String,
+        isImmediate: Boolean
+    ) {
+        viewModelScope.launch {
+            try {
+                val locationUpdateRequest = WebSocketMessage.LocationUpdateRequest(
+                    userId = userId,
+                    latitude = latitude,
+                    longitude = longitude,
+                    token = token
+                )
+
+                val logMessage = if (isImmediate) "inmediato" else "periódico"
+                Log.d(
+                    "MainViewModel",
+                    "Enviando LocationUpdateRequest $logMessage: $locationUpdateRequest"
+                )
+
+                val success = sendMessageUseCase(locationUpdateRequest)
+                val message = if (isImmediate) "Ubicación inicial enviada" else "Ubicación enviada"
+                val errorMessage =
+                    if (isImmediate) "No se pudo enviar la ubicación inicial" else "No se pudo enviar la ubicación"
+
+                if (success) {
+                    sendEffect(MainEffect.ShowToast(message))
+                } else {
+                    sendEffect(MainEffect.ShowError(errorMessage))
+                }
+            } catch (e: Exception) {
+                val errorMessage =
+                    if (isImmediate) "Error al enviar ubicación inicial" else "Error al enviar ubicación"
+                Log.e("MainViewModel", "$errorMessage: ${e.message}")
+                sendEffect(MainEffect.ShowError("$errorMessage: ${e.message}"))
+            }
         }
     }
 
     private fun sendPing() {
         viewModelScope.launch {
             try {
-                val pingRequest = WebSocketMessage.PingRequest
                 Log.d("MainViewModel", "Enviando PingRequest")
-                val success = sendMessageUseCase(pingRequest)
+                val success = sendMessageUseCase(WebSocketMessage.PingRequest)
+
                 if (success) {
-                    _effect.send(MainEffect.ShowToast("Ping enviado"))
+                    sendEffect(MainEffect.ShowToast("Ping enviado"))
                 } else {
-                    _effect.send(MainEffect.ShowError("No se pudo enviar el ping"))
+                    sendEffect(MainEffect.ShowError("No se pudo enviar el ping"))
                 }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error al enviar ping: ${e.message}")
-                _effect.send(MainEffect.ShowError("Error al enviar ping: ${e.message}"))
+                sendEffect(MainEffect.ShowError("Error al enviar ping: ${e.message}"))
             }
         }
     }
 
-    private fun hasLocationChangedSignificantly(
-        oldLat: Double?,
-        oldLong: Double?,
-        newLat: Double,
-        newLong: Double
-    ): Boolean {
+    private fun hasLocationChangedSignificantly(newLat: Double, newLong: Double): Boolean {
+        val state = _uiState.value
+        val oldLat = state.previousLatitude
+        val oldLong = state.previousLongitude
+
         if (oldLat == null || oldLong == null) return true
-        val threshold = 0.0001 // Aproximadamente 10 metros
+
+        val threshold = 0.00001 // Aproximadamente 10 metros
         return abs(oldLat - newLat) > threshold || abs(oldLong - newLong) > threshold
     }
 
-    override fun onCleared() {
-        locationUpdateJob?.cancel()
-        super.onCleared()
+    private fun sendEffect(effect: MainEffect) {
+        _effect.trySend(effect)
     }
 
     fun logout() {
         viewModelScope.launch {
             try {
                 processIntent(MainIntent.StopLocationUpdates)
+
+                // Enviar mensaje de offline si está conectado
                 val user = _uiState.value.user
                 val token = authToken.value
                 if (user != null && token != null && isConnectedUseCase()) {
@@ -285,18 +255,39 @@ class MainViewModel(
                     )
                     sendMessageUseCase(offlineRequest)
                 }
+
                 logoutUseCase()
             } catch (e: Exception) {
-                _effect.send(MainEffect.ShowError("Error durante el logout: ${e.message}"))
+                sendEffect(MainEffect.ShowError("Error durante el logout: ${e.message}"))
             }
         }
     }
-}
 
-// Estado para manejar el resultado del logout
-sealed class LogoutState {
-    object Idle : LogoutState()
-    object Loading : LogoutState()
-    object Success : LogoutState()
-    data class Error(val message: String) : LogoutState()
+    private fun saveUserOffline() {
+        viewModelScope.launch {
+            try {
+                val user = currentUser.value
+                Log.d("MainViewModel", "User: $user, PresenceStatus: ${user?.presence_status}")
+                if (user != null && user.presence_status != "offline") {
+                    val offlineUser = user.copy(presence_status = "offline")
+                    saveLocalUserUseCase(offlineUser)
+                    Log.d("MainViewModel", "Usuario guardado como offline: $offlineUser")
+
+                    // Actualizar el estado local inmediatamente
+                    _uiState.update { it.copy(user = offlineUser) }
+                } else {
+                    Log.d("MainViewModel", "Usuario ya está offline o no existe: $user")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error al guardar usuario como offline: ${e.message}")
+                sendEffect(MainEffect.ShowError("Error al guardar estado offline: ${e.message}"))
+            }
+        }
+    }
+
+    override fun onCleared() {
+        Log.d("MainViewModel", "ViewModel destruido")
+        locationUpdateJob?.cancel()
+        super.onCleared()
+    }
 }

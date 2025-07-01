@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -25,90 +26,91 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun MainScreen(
-    // No necesitas pasar navController si lo creas aquí
-    mainViewModel: MainViewModel = koinViewModel() // Obtener el ViewModel
-) {
+fun MainScreen(mainViewModel: MainViewModel = koinViewModel()) {
     val navController = rememberNavController()
     val navigationManager = remember { NavigationManager(navController) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val context = LocalContext.current
 
-    // Obtener el estado de la UI
+    // Estados principales
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
-
-    // Observar el usuario actual, estado de login y token para compatibilidad con código existente
     val currentUser by mainViewModel.currentUser.collectAsState()
     val isLoggedIn by mainViewModel.isLoggedIn.collectAsState()
     val authToken by mainViewModel.authToken.collectAsState()
 
-    // Obtener la ruta actual
+    // Navegación
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route
 
-    // Creamos una instancia del helper de ubicación
+    // Helper de ubicación
     val locationHelper = remember { LocationHelper(context) }
 
-    // Verificar permisos de ubicación
-    val permissionState = rememberPermissionState(
-        android.Manifest.permission.ACCESS_FINE_LOCATION
-    )
+    // Permisos de ubicación
+    val permissionState = rememberPermissionState(android.Manifest.permission.ACCESS_FINE_LOCATION)
 
-    LaunchedEffect(permissionState.status) {
-        if (permissionState.status is PermissionStatus.Denied) {
-            Log.w("MainScreen", "Permiso de ubicación denegado")
-            Toast.makeText(
-                context,
-                "El permiso de ubicación es necesario para la aplicación",
-                Toast.LENGTH_LONG
-            ).show()
-        } else if (permissionState.status is PermissionStatus.Granted) {
-            Log.d("MainScreen", "Permiso de ubicación concedido")
-        }
-    }
-
-    LaunchedEffect(permissionState) {
+    // Solicitar permisos al inicio
+    LaunchedEffect(Unit) {
         if (!permissionState.status.isGranted) {
             permissionState.launchPermissionRequest()
         }
     }
 
-    // Controlar actualizaciones de ubicación según presence_status
-    LaunchedEffect(uiState.user?.presence_status, currentRoute) {
-        Log.d("MainScreen", "presence_status: ${uiState.user?.presence_status}, currentRoute: $currentRoute")
-        val isOnValidRoute = currentRoute == Dashboard::class.qualifiedName || currentRoute == History::class.qualifiedName
-        if (uiState.user?.presence_status == "online" && permissionState.status.isGranted && isOnValidRoute) {
-            Log.d("MainScreen", "Usuario online, permisos concedidos y en ruta válida, iniciando actualizaciones de ubicación")
+    // Manejo de permisos denegados
+    LaunchedEffect(permissionState.status) {
+        when (permissionState.status) {
+            is PermissionStatus.Denied -> {
+                Log.w("MainScreen", "Permiso de ubicación denegado")
+                Toast.makeText(
+                    context,
+                    "El permiso de ubicación es necesario para la aplicación",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            is PermissionStatus.Granted -> {
+                Log.d("MainScreen", "Permiso de ubicación concedido")
+            }
+        }
+    }
+
+    // Control de actualizaciones de ubicación
+    LaunchedEffect(uiState.user?.presence_status, currentRoute, permissionState.status) {
+        val isUserOnline = uiState.user?.presence_status == "online"
+        val hasPermissions = permissionState.status.isGranted
+        val isOnValidRoute = currentRoute in listOf(
+            Dashboard::class.qualifiedName,
+            History::class.qualifiedName
+        )
+
+        Log.d("MainScreen", "Estado: online=$isUserOnline, permisos=$hasPermissions, ruta válida=$isOnValidRoute")
+
+        if (isUserOnline && hasPermissions) {
+            Log.d("MainScreen", "Iniciando actualizaciones de ubicación")
             try {
                 locationHelper.startLocationUpdates { latitude, longitude ->
                     Log.d("MainScreen", "Ubicación recibida: lat=$latitude, lon=$longitude")
-                    mainViewModel.processIntent(
-                        MainIntent.UpdateUserLocation(
-                            latitude,
-                            longitude
-                        )
-                    )
+                    mainViewModel.processIntent(MainIntent.UpdateUserLocation(latitude, longitude))
                 }
             } catch (e: SecurityException) {
-                Log.e("MainScreen", "Error: Permisos de ubicación no concedidos: ${e.message}")
+                Log.e("MainScreen", "Error de permisos: ${e.message}")
                 Toast.makeText(context, "Permisos de ubicación requeridos", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Log.e("MainScreen", "Error al iniciar actualizaciones: ${e.message}")
             }
         } else {
-            Log.d("MainScreen", "Usuario offline, user null, permisos no concedidos o ruta no válida, deteniendo actualizaciones")
+            Log.d("MainScreen", "Deteniendo actualizaciones de ubicación")
             locationHelper.stopLocationUpdates()
         }
     }
 
-    // Detener actualizaciones al salir del composable
+    // Limpiar recursos al salir
     DisposableEffect(Unit) {
         onDispose {
-            Log.d("MainScreen", "DisposableEffect: Deteniendo actualizaciones de ubicación al salir")
+            Log.d("MainScreen", "Limpiando recursos de ubicación")
             locationHelper.stopLocationUpdates()
         }
     }
 
+    // Manejo de efectos (Toast, errores)
     LaunchedEffect(mainViewModel) {
         mainViewModel.effect.collect { effect ->
             when (effect) {
@@ -122,7 +124,7 @@ fun MainScreen(
         }
     }
 
-    // Proporcionar el drawerState y navigationManager a toda la aplicación
+    // UI Principal
     CompositionLocalProvider(
         LocalDrawerState provides drawerState,
         LocalNavigationManager provides navigationManager,
@@ -130,33 +132,31 @@ fun MainScreen(
         LocalIsLoggedIn provides isLoggedIn,
         LocalAuthToken provides authToken
     ) {
-        AppDrawer(navigationManager = navigationManager, onLogout = {
-            mainViewModel.logout()
-            navController.navigate(Onboarding)
-        }) {
+        AppDrawer(
+            navigationManager = navigationManager,
+            onLogout = {
+                mainViewModel.logout()
+                navController.navigate(Onboarding)
+            }
+        ) {
             AppNavHost(navController = navController)
         }
     }
 }
 
-// Definimos CompositionLocal para acceder al DrawerState desde cualquier composable
+// CompositionLocal providers
 val LocalDrawerState = compositionLocalOf<DrawerState> {
     error("DrawerState no proporcionado")
 }
-
-// Definimos CompositionLocal para acceder al NavigationManager desde cualquier composable
 val LocalNavigationManager = compositionLocalOf<NavigationManager> {
     error("NavigationManager no proporcionado")
 }
-
 val LocalCurrentUser = compositionLocalOf<User?> {
     error("CurrentUser no proporcionado")
 }
-
 val LocalIsLoggedIn = compositionLocalOf<Boolean> {
     error("IsLoggedIn no proporcionado")
 }
-
 val LocalAuthToken = compositionLocalOf<String?> {
     error("AuthToken no proporcionado")
 }

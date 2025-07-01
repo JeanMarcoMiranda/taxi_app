@@ -52,7 +52,7 @@ val presentationModule = module {
             logoutUseCase = get(),
             isConnectedUseCase = get(),
             sendMessageUseCase = get(),
-            getIsTokenValidUseCase = get()
+            saveLocalUserUseCase = get()
         )
     }
 
