@@ -7,7 +7,9 @@ import com.jmiranda.td_app.domain.model.ConnectionState
 import com.jmiranda.td_app.domain.model.WebSocketMessage
 import com.jmiranda.td_app.domain.repository.WebSocketRepository
 import com.jmiranda.td_app.domain.usecase.auth.GetAuthTokenUseCase
+import com.jmiranda.td_app.domain.usecase.auth.GetCurrentUserUseCase
 import com.jmiranda.td_app.domain.usecase.auth.LogoutUserUseCase
+import com.jmiranda.td_app.domain.usecase.auth.SaveLocalUserUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ConnectWebSocketUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveConnectionStateUseCase
 import com.jmiranda.td_app.domain.usecase.websocket.ObserveMessagesUseCase
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,7 +32,9 @@ class OnboardingViewModel(
     private val observeConnectionStateUseCase: ObserveConnectionStateUseCase,
     private val observeMessagesUseCase: ObserveMessagesUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
-    private val logOutUseCase: LogoutUserUseCase
+    private val logOutUseCase: LogoutUserUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val saveLocalUserUseCase: SaveLocalUserUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -146,6 +151,12 @@ class OnboardingViewModel(
                     is WebSocketMessage.RegisterConnectionSuccessResponse -> {
                         _uiState.update { it.copy(isLoading = false) }
                         if (message.status == 200) {
+                            val currentUser = getCurrentUserUseCase().firstOrNull()
+
+                            currentUser?.let {
+                                val userOffline = currentUser.copy(presence_status = "offline")
+                                saveLocalUserUseCase(userOffline)
+                            }
                             _onNavigateToMain?.invoke()
                         } else {
                             _uiState.update {

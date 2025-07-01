@@ -28,7 +28,9 @@ val presentationModule = module {
             connectWebSocketUseCase = get(),
             sendMessageUseCase = get(),
             observeMessagesUseCase = get(),
-            logOutUseCase = get()
+            logOutUseCase = get(),
+            saveLocalUserUseCase = get(),
+            getCurrentUserUseCase = get()
         )
     }
 
