@@ -266,7 +266,7 @@ class MainViewModel(
 
         if (oldLat == null || oldLong == null) return true
 
-        val threshold = 0.000001 // 10 Metros
+        val threshold = 0.0001 // 10 Metros
         return abs(oldLat - newLat) > threshold || abs(oldLong - newLong) > threshold
     }
 

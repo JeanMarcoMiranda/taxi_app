@@ -130,7 +130,9 @@ open class DashboardViewModel(
                         if (message.status == 200) {
                             val updatedUser = message.data.message
                             val newStage = updatedUser.presence_status
-                            _state.update { it.copy(serviceStage = newStage) }
+                            if (newStage in listOf("topickup", "waiting", "todropoff")) {
+                                _state.update { it.copy(serviceStage = newStage) }
+                            }
 
                             when (newStage) {
                                 "online" -> {
