@@ -167,6 +167,17 @@ open class DashboardViewModel(
                         }
                     }
 
+                    is WebSocketMessage.ServiceCanceledResponse -> {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                userService = null,
+                                serviceStage = null
+                            )
+                        }
+                        _effect.send(DashboardEffect.ActionConfirmed("Service canceled"))
+                    }
+
                     is WebSocketMessage.GenericResponse -> {
                         _state.update { it.copy(isLoading = false) }
                         if (message.status == 200) {
@@ -257,7 +268,10 @@ open class DashboardViewModel(
                 }
             }
 
-            is DashboardIntent.CopyDirectionToClipboard -> copyDirectionToClipboard(intent.context, intent.direction)
+            is DashboardIntent.CopyDirectionToClipboard -> copyDirectionToClipboard(
+                intent.context,
+                intent.direction
+            )
         }
     }
 
@@ -521,7 +535,12 @@ open class DashboardViewModel(
 
         val clientPhone = _state.value.userService?.payload?.clientPhone
         if (clientPhone.isNullOrBlank()) {
-            _state.update { it.copy(isLoading = false, errorMessage = "Client phone number not available") }
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Client phone number not available"
+                )
+            }
             viewModelScope.launch { _effect.send(DashboardEffect.ShowErrorToast("Client phone number not available")) }
             return
         }

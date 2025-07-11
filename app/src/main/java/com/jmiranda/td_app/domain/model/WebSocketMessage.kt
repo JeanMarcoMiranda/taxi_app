@@ -9,7 +9,7 @@ fun WebSocketMessage.UserService.ServicePayload.formatFullAddress(): String {
         clientPickupCity,
         clientPickupCountry,
         clientPickupZip
-    ).filter { !it.isNullOrBlank() }
+    ).filter { it.isNotBlank() }
 
     return parts.joinToString(", ")
 }
@@ -127,6 +127,20 @@ sealed class WebSocketMessage {
             val service_date: String,
             val service_time: String,
             val service_status: String
+        )
+    }
+
+    @Serializable
+    data class ServiceCanceledResponse(
+        val payload: ServiceCanceledData
+    ): Message {
+
+        override val action: String = "user.event.cancel.service"
+
+        @Serializable
+        data class ServiceCanceledData(
+            val userId: Int,
+            val serviceId: Int
         )
     }
 

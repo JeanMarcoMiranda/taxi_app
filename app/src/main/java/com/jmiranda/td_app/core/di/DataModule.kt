@@ -21,8 +21,8 @@ val dataModule = module {
     single {
         WebSocketDataSource(
             client = get(),
-            baseUrl = "wss://api.urbanridepremium.com",
-//            baseUrl = "https://td-api-m7vp.onrender.com/",
+//            baseUrl = "wss://api.urbanridepremium.com",
+            baseUrl = "https://td-api-m7vp.onrender.com/",
             json = get(),
             scope = get(),
         )

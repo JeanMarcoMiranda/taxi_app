@@ -55,6 +55,7 @@
     <string name="service_in_progress">Servicio en progreso</string>
     <string name="service_accepted">Servicio aceptado</string>
     <string name="service_declined">Servicio declinado</string>
+    <string name="service_canceled">Servicio cancelado</string>
     <string name="service_completed">Servicio completado</string>
     <string name="connection_request_error">Error al enviar solicitud de conexión</string>
     <string name="disconnection_request_error">Error al enviar solicitud de desconexión</string>

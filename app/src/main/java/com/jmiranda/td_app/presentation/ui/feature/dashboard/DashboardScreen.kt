@@ -186,8 +186,9 @@ fun DashboardScreen(
                         context,
                         context.getString(
                             when (effect.message) {
-                                "Servicio declinado" -> R.string.service_declined
-                                "Servicio completado" -> R.string.service_completed
+                                "Service declined" -> R.string.service_declined
+                                "Service completed" -> R.string.service_completed
+                                "Service canceled" -> R.string.service_canceled
                                 else -> R.string.state_updated_successfully // Fallback
                             }
                         ),

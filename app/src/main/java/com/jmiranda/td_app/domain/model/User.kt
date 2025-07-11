@@ -13,7 +13,7 @@ data class User(
     val presence_status: String,
     val is_admin: Boolean,
     val created_at: String,
-    val make: String? = null, // Valor por defecto para omitir si no está en el JSON
+    val make: String? = null,
     val model: String? = null,
     val color: String? = null,
     val plate: String? = null,

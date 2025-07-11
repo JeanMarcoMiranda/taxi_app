@@ -372,15 +372,30 @@ class WebSocketDataSource(
                 }
             }
 
-            // Si contiene payload, es un UserService
+            // Si contiene payload, es un UserService o ServiceCanceledResponse
             jsonObject.containsKey("payload") -> {
-                val jsonMessageData = jsonObject["payload"]
-                if (jsonMessageData != null) {
-                    try {
-                        val userService = json.decodeFromString<WebSocketMessage.UserService>(text)
-                        _messages.emit(userService)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error al parsear UserService: ${e.message}")
+                val action = jsonObject["action"]?.jsonPrimitive?.contentOrNull
+                when (action) {
+                    "user.event.send.service" -> {
+                        try {
+                            val userService = json.decodeFromString<WebSocketMessage.UserService>(text)
+                            _messages.emit(userService)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error al parsear UserService: ${e.message}")
+                            handleGenericResponse(text)
+                        }
+                    }
+                    "user.event.cancel.service" -> {
+                        try {
+                            val serviceCanceled = json.decodeFromString<WebSocketMessage.ServiceCanceledResponse>(text)
+                            _messages.emit(serviceCanceled)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error al parsear ServiceCanceledResponse: ${e.message}")
+                            handleGenericResponse(text)
+                        }
+                    }
+                    else -> {
+                        Log.w(TAG, "Mensaje con payload pero action desconocido: $action")
                         handleGenericResponse(text)
                     }
                 }
