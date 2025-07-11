@@ -160,7 +160,8 @@ class MainViewModel(
                 } else {
                     sendEffect(MainEffect.ShowToast("Esperando datos de ubicación..."))
                 }
-                delay(30_000) // 30 segundos
+//                delay(30_000) // 30 segundos
+                delay(15_000) // 15 segundos
             }
             _uiState.update { it.copy(isTrackingLocation = false) }
         }
@@ -265,7 +266,7 @@ class MainViewModel(
 
         if (oldLat == null || oldLong == null) return true
 
-        val threshold = 0.0001 // 10 Metros
+        val threshold = 0.000001 // 10 Metros
         return abs(oldLat - newLat) > threshold || abs(oldLong - newLong) > threshold
     }
 
